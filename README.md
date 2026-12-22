@@ -7,8 +7,9 @@
 <p align="center">105 tools &nbsp; · &nbsp; 13 categories &nbsp; · &nbsp; Windows x64 &nbsp; · &nbsp; .NET 8 WPF</p>
 
 <p align="center">
+  <strong><a href="https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v1.5.0/WindowsTroubleshootingToolkit-1.5.exe">Download EXE v1.5.0</a></strong> (requires .NET 8 Desktop Runtime x64)<br>
   <strong><a href="https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v1.5.0/WindowsTroubleshootingToolkit-1.5-Portable-x64.zip">Download portable v1.5.0 for Windows x64</a></strong>
-  &nbsp; · &nbsp; <a href="https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/tag/v1.5.0">Release notes &amp; checksum</a>
+  &nbsp; · &nbsp; <a href="https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/tag/v1.5.0">Release notes &amp; checksums</a>
   &nbsp; · &nbsp; <a href="./GUIDE.md">User guide</a>
 </p>
 
