@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace WindowsTroubleshootingToolkit;
+
+// These fixed templates accept data through the child environment, never by splicing
+// field text into PowerShell source. There is no general-purpose shell action.
+internal static class ToolkitActions
+{
+    private static string PowerShell => Path.Combine(Environment.SystemDirectory,
+        @"WindowsPowerShell\v1.0\powershell.exe");
+
+    private const string Prelude = """
+        $ErrorActionPreference = 'Stop'
+        $ProgressPreference = 'SilentlyContinue'
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        """;
+
+    private const string Tcp = """
+        $client = [Net.Sockets.TcpClient]::new()
+        try {
+            $task = $client.ConnectAsync($env:WTK_host,[int]$env:WTK_port)
+            if (-not $task.Wait(5000)) { throw 'No connection within five seconds.' }
+            "Connected to $($client.Client.RemoteEndPoint) from $($client.Client.LocalEndPoint)"
+        } finally { $client.Dispose() }
+        """;
+
+    private const string Monitor = """
+        $ping = [Net.NetworkInformation.Ping]::new()
+        $sent = 0
+        $received = 0
+        $total = 0.0
+        try {
+            while ($true) {
+                $sent++
+                try {
+                    $reply = $ping.Send($env:WTK_host,2000)
+                    $state = [string]$reply.Status
+                    if ($reply.Status -eq 'Success') {
+                        $received++
+                        $total += $reply.RoundtripTime
+                        $state = "$($reply.Address)  $($reply.RoundtripTime) ms"
+                    }
+                } catch { $state = $_.Exception.GetBaseException().Message }
+                $loss = [math]::Round(100.0 * ($sent - $received) / $sent,1)
+                $avg = if ($received) { "$([math]::Round($total/$received,1)) ms" } else { 'n/a' }
+                "$(Get-Date -Format HH:mm:ss)  $state  |  $received/$sent replies  |  loss $loss%  |  avg $avg"
+                Start-Sleep -Seconds ([int]$env:WTK_interval)
+            }
+        } finally { $ping.Dispose() }
+        """;
+
+    private const string Adapter = """
+        $nic = @(Get-NetAdapter | Where-Object { $_.Name -eq $env:WTK_adapter })
+        if ($nic.Count -ne 1) { throw 'Choose one installed adapter by its exact name.' }
+        """ + "\n";
+
+    private static readonly Dictionary<string,string> Scripts = new(StringComparer.Ordinal)
+    {
+        ["toolkit:trust-check"] = SupportTools.TrustCheck,
+        ["toolkit:trust-repair"] = SupportTools.TrustRepair,
+        ["toolkit:domain-controller"] = SupportTools.DomainController,
+        ["toolkit:uptime {target}"] = SupportTools.RemoteUptime,
+        ["toolkit:wake {mac}"] = SupportTools.Wake,
+        ["toolkit:restart-spooler"] = """
+            Restart-Service -Name Spooler -ErrorAction Stop
+            Get-Service -Name Spooler | Format-Table Name,Status -AutoSize
+            """,
+        ["toolkit:clear-queue {printer}"] = """
+            $q = @(Get-Printer | Where-Object { $_.Name -eq $env:WTK_printer -and $_.Type -eq 'Local' })
+            if ($q.Count -ne 1) { throw 'Choose one local queue. Remote server queues cannot be cleared here.' }
+            $jobs = @(Get-PrintJob -PrinterObject $q[0])
+            if ($jobs.Count -eq 0) { 'The queue is empty. No service restart needed.'; return }
+            foreach ($job in $jobs) {
+                Remove-PrintJob -InputObject $job -Confirm:$false
+                "Canceled job $($job.ID)."
+            }
+            Restart-Service -Name Spooler -ErrorAction Stop
+            "Canceled $($jobs.Count) job(s) on $env:WTK_printer and restarted the print spooler."
+            """,
+        ["toolkit:printers"] = """
+            $list = @(Get-Printer | Sort-Object Name)
+            if ($list.Count -eq 0) { 'No printers installed for this account.' }
+            $list | Format-Table Name,DriverName,PortName,Shared,PrinterStatus -AutoSize | Out-String -Width 300
+            """,
+        ["toolkit:test-page {printer}"] = """
+            $q = @(Get-CimInstance Win32_Printer | Where-Object { $_.Name -eq $env:WTK_printer })
+            if ($q.Count -ne 1) { throw 'Select an installed printer by its exact name.' }
+            $result = Invoke-CimMethod -InputObject $q[0] -MethodName PrintTestPage
+            if ($result.ReturnValue -ne 0) { throw "Windows returned printer error $($result.ReturnValue)." }
+            "Sent a test page to $env:WTK_printer. Check the printer for output."
+            """,
+        ["toolkit:add-printer {computer} {share}"] = """
+            $connection = '\\' + $env:WTK_computer + '\' + $env:WTK_share
+            Add-Printer -ConnectionName $connection
+            "Connected to $connection."
+            """,
+        ["toolkit:printer-tcp {host} {port}"] = Tcp,
+        ["toolkit:tcp {host} {port}"] = Tcp,
+        ["toolkit:monitor {host} {interval}"] = Monitor,
+        ["toolkit:restart-adapter {adapter}"] = Adapter + """
+            Restart-NetAdapter -InputObject $nic[0] -Confirm:$false
+            "Windows restarted $env:WTK_adapter. Allow time for the connection to return."
+            """,
+        ["toolkit:renew {adapter}"] = Adapter + """
+            $cfg = @(Get-CimInstance Win32_NetworkAdapterConfiguration | Where-Object {
+                $_.InterfaceIndex -eq $nic[0].ifIndex -and $_.DHCPEnabled -and $_.IPEnabled
+            })
+            if ($cfg.Count -ne 1) { throw 'Select a connected adapter using DHCP. Static addresses are left alone.' }
+            $released = Invoke-CimMethod -InputObject $cfg[0] -MethodName ReleaseDHCPLease
+            if ($released.ReturnValue -ne 0) { throw "DHCP release failed with code $($released.ReturnValue)." }
+            $renewed = Invoke-CimMethod -InputObject $cfg[0] -MethodName RenewDHCPLease
+            if ($renewed.ReturnValue -ne 0) { throw "Renew failed ($($renewed.ReturnValue)). Check the link and run ipconfig /renew locally." }
+            Get-NetIPConfiguration -InterfaceIndex $nic[0].ifIndex | Format-List InterfaceAlias,IPv4Address,IPv4DefaultGateway,DNSServer
+            """,
+        ["toolkit:adapters"] = """
+            Get-NetAdapter | Sort-Object Name | Format-Table Name,InterfaceDescription,Status,LinkSpeed,MacAddress,DriverVersion -AutoSize | Out-String -Width 300
+            """,
+        ["toolkit:public-ip"] = """
+            $ip = Invoke-RestMethod -Uri 'https://api.ipify.org?format=json' -TimeoutSec 10 -MaximumRedirection 0
+            $address = [Net.IPAddress]::Parse([string]$ip.ip)
+            "Public IP address reported by ipify: $address"
+            """
+    };
+
+    internal static bool IsAction(string command) => command.StartsWith("toolkit:", StringComparison.Ordinal);
+
+    internal static void CheckTemplate(Tool tool)
+    {
+        if (tool.OpenWindow || !Scripts.ContainsKey(tool.Command))
+            throw new InvalidDataException($"Invalid built-in action for {tool.Label}.");
+        bool admin = tool.Command is "toolkit:restart-spooler" or "toolkit:clear-queue {printer}" or "toolkit:trust-repair"
+            or "toolkit:renew {adapter}" or "toolkit:restart-adapter {adapter}";
+        bool confirm = admin || tool.Command is "toolkit:public-ip" or "toolkit:test-page {printer}" or "toolkit:wake {mac}"
+            or "toolkit:add-printer {computer} {share}";
+        if (((admin || tool.Command == "toolkit:trust-check") && !tool.NeedsAdmin) || (confirm && !tool.Confirm))
+            throw new InvalidDataException($"Restore the administrator and confirmation settings for {tool.Label}.");
+    }
+
+    private static string[] Arguments(string body) =>
+        ["-NoLogo","-NoProfile","-NonInteractive","-Command",Prelude + "\n" + body];
+
+    internal static CommandStep Create(Tool tool, IReadOnlyDictionary<string,string> values)
+    {
+        CheckTemplate(tool);
+        var fields = tool.Inputs.ToDictionary(i => i.Key, i => CommandPlan.Validate(i, values[i.Key]),
+            StringComparer.OrdinalIgnoreCase);
+        var details = tool.Inputs.Select(i => $"{i.Label.TrimEnd(':')}: {fields[i.Key]}");
+        return new CommandStep(PowerShell, Arguments(Scripts[tool.Command]))
+        {
+            Fields = fields,
+            Summary = string.Join("  |  ", new[] { tool.Command.Split(' ')[0] }.Concat(details))
+        };
+    }
+
+    internal static async Task<string[]> DevicesAsync(string key, bool localOnly)
+    {
+        string command = key switch
+        {
+            "adapter" => "Get-NetAdapter",
+            "printer" when localOnly => "Get-Printer | Where-Object { $_.Type -eq 'Local' }",
+            "printer" => "Get-CimInstance Win32_Printer",
+            _ => throw new ArgumentException("Unknown device type.")
+        };
+        var info = new ProcessStartInfo(PowerShell)
+        {
+            UseShellExecute = false, CreateNoWindow = true,
+            WorkingDirectory = Environment.SystemDirectory,
+            RedirectStandardOutput = true, RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
+        };
+        string body = "ConvertTo-Json -Compress -InputObject @(" + command +
+                      " | Select-Object -ExpandProperty Name | Sort-Object -Unique)";
+        foreach (string arg in Arguments(body)) info.ArgumentList.Add(arg);
+        using var process = Process.Start(info) ?? throw new InvalidOperationException("Could not start PowerShell.");
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var output = process.StandardOutput.ReadToEndAsync();
+        var error = process.StandardError.ReadToEndAsync();
+        try { await process.WaitForExitAsync(limit.Token).ConfigureAwait(false); }
+        catch (OperationCanceledException)
+        {
+            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            throw new TimeoutException("Device discovery timed out.");
+        }
+        string json = await output.ConfigureAwait(false);
+        string reason = await error.ConfigureAwait(false);
+        if (process.ExitCode != 0) throw new InvalidOperationException(reason.Trim());
+        return JsonSerializer.Deserialize<string[]>(json) ?? [];
+    }
+}

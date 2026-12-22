@@ -1,0 +1,177 @@
+<Window x:Class="WindowsTroubleshootingToolkit.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Windows Troubleshooting Toolkit" Icon="Toolkit.ico" Width="1160" Height="840"
+        MinWidth="790" MinHeight="630" WindowStartupLocation="CenterScreen"
+        Background="#101319" Foreground="#F3F6FA" FontFamily="Segoe UI"
+        FontSize="14" UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Theme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        <DataTemplate x:Key="ToolCard">
+            <Button Margin="0,0,12,12" Padding="16,13" MinHeight="132"
+                    Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                    AutomationProperties.Name="{Binding Label}" ToolTip="{Binding Command}"
+                    Width="{Binding CardWidth, RelativeSource={RelativeSource AncestorType=Window}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel>
+                        <Border DockPanel.Dock="Right" CornerRadius="5" Padding="7,3" Margin="6,0,0,0"
+                                VerticalAlignment="Top" Background="#403321"
+                                Visibility="{Binding NeedsAdmin, Converter={StaticResource VisibleIf}}">
+                            <TextBlock Text="ADMIN" Foreground="#FFCF87" FontSize="10" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock Text="{Binding Label}" FontSize="16" TextWrapping="Wrap"/>
+                    </DockPanel>
+                    <TextBlock Grid.Row="1" Margin="0,6,0,12" Text="{Binding Description}" TextWrapping="Wrap"
+                               FontSize="13" LineHeight="18" FontWeight="Normal" Foreground="{StaticResource Muted}"/>
+                    <DockPanel Grid.Row="2">
+                        <TextBlock DockPanel.Dock="Right" Text="&#xE72A;" FontFamily="Segoe MDL2 Assets"
+                                   VerticalAlignment="Center" Foreground="{StaticResource Blue}"/>
+                        <TextBlock Text="{Binding Hint}" FontSize="12" Foreground="{StaticResource Blue}"/>
+                    </DockPanel>
+                </Grid>
+            </Button>
+        </DataTemplate>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid Margin="24,18,24,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition x:Name="ToolsRow" Height="3*" MinHeight="96"/>
+            <RowDefinition Height="18"/>
+            <RowDefinition x:Name="ConsoleRow" Height="2*" MinHeight="124"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,16">
+            <Button x:Name="ElevateButton" DockPanel.Dock="Right" Content="Restart as Admin"
+                    VerticalAlignment="Center" Margin="12,0,0,0"/>
+            <Border x:Name="RoleBadge" DockPanel.Dock="Right" CornerRadius="12" Padding="10,5"
+                    Background="#24303F" VerticalAlignment="Center">
+                <TextBlock x:Name="RoleText" Foreground="#C8D6E9" FontWeight="SemiBold" FontSize="12"/>
+            </Border>
+            <Image x:Name="HeaderIcon" DockPanel.Dock="Left" Width="44" Height="44" Margin="0,0,12,0"
+                   Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <TextBlock Text="Windows Troubleshooting Toolkit" FontSize="23" FontWeight="SemiBold"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <DockPanel Grid.Row="1" Margin="0,0,0,12">
+            <Button x:Name="DashboardButton" DockPanel.Dock="Right" Margin="12,0,0,0" Style="{StaticResource Primary}"
+                    Click="OpenDashboard" ToolTip="Live system dashboard and hardware inventory (Ctrl+D)">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9D9;" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <TextBlock Text="Dashboard"/>
+                </StackPanel>
+            </Button>
+            <Button x:Name="ReloadButton" DockPanel.Dock="Right" Margin="12,0,0,0" Content="Reload tools"
+                    ToolTip="Read tools.json again"/>
+            <Grid>
+                <TextBox x:Name="Search" Height="40" Padding="36,7,38,7" AutomationProperties.Name="Search tools"/>
+                <TextBlock Margin="13,0" VerticalAlignment="Center" FontFamily="Segoe MDL2 Assets"
+                           Text="&#xE721;" Foreground="{StaticResource Muted}" IsHitTestVisible="False"/>
+                <TextBlock x:Name="SearchHint" Text="Search by name, description or command" Foreground="{StaticResource Muted}"
+                           VerticalAlignment="Center" Margin="38,0,0,0" IsHitTestVisible="False"/>
+                <Button x:Name="ClearSearch" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0"
+                        Padding="8,3" Content="&#xE711;" FontSize="12" FontFamily="Segoe MDL2 Assets"
+                        Visibility="Collapsed" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Clear search"/>
+            </Grid>
+        </DockPanel>
+        <DockPanel Grid.Row="2" Margin="0,0,0,10">
+            <TextBlock x:Name="ResultCount" DockPanel.Dock="Right" Foreground="{StaticResource Muted}"
+                       VerticalAlignment="Center" FontSize="13" Margin="6,0,0,4"/>
+            <ScrollViewer MaxHeight="112" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <WrapPanel x:Name="Categories"/>
+            </ScrollViewer>
+        </DockPanel>
+        <Grid Grid.Row="3">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <ScrollViewer x:Name="CardScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          CanContentScroll="False" Margin="0,0,-12,0">
+                <ItemsControl x:Name="Cards" ItemTemplate="{StaticResource ToolCard}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </ScrollViewer>
+            <TextBlock x:Name="EmptyState" Visibility="Collapsed" Foreground="{StaticResource Muted}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            <Border x:Name="ParameterBar" Grid.Row="1" Margin="0,4,0,0" CornerRadius="11" Visibility="Collapsed"
+                    BorderBrush="#366684" BorderThickness="1" Background="#162B3B" Padding="15,10,12,12">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,3">
+                    <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="Cancel" Background="Transparent"
+                                BorderThickness="0" Padding="8,3" FontSize="13"/>
+                        <TextBlock x:Name="ParameterTitle" Foreground="{StaticResource Blue}" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                    <Button x:Name="RunButton" DockPanel.Dock="Right" Style="{StaticResource Primary}"
+                            Content="Run Command" Margin="10,0,0,2" Height="38" VerticalAlignment="Bottom"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="122">
+                        <WrapPanel x:Name="Fields"/>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+        <GridSplitter x:Name="ConsoleDivider" Grid.Row="4" Cursor="SizeNS" Focusable="True"
+                      HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent"
+                      ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" ShowsPreview="False"
+                      KeyboardIncrement="16" DragIncrement="1" AutomationProperties.Name="Resize console"
+                      ToolTip="Drag up or down to resize the console. Double-click to reset.">
+            <GridSplitter.Template>
+                <ControlTemplate TargetType="GridSplitter">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Rail" Height="1" Background="#2C3643"/>
+                        <Border x:Name="Grip" Height="5" Width="72" CornerRadius="3" Background="#647A92"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Grip" Property="Background" Value="{StaticResource Blue}"/>
+                            <Setter TargetName="Rail" Property="Background" Value="#45789C"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Grip" Property="Background" Value="{StaticResource Blue}"/>
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Rail" Property="Background" Value="{StaticResource Blue}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </GridSplitter.Template>
+        </GridSplitter>
+        <Border Grid.Row="5" Background="#0A0D12" CornerRadius="11" BorderBrush="{StaticResource Line}" BorderThickness="1">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" CornerRadius="10,10,0,0" Background="#191F29" Padding="14,10">
+                    <DockPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                            <Button x:Name="StopButton" Content="Stop Process" FontSize="13" Padding="12,6"
+                                    Foreground="#FFB7BC" Background="#382329" BorderBrush="#673842" IsEnabled="False"/>
+                            <Button x:Name="ClearButton" Content="Clear Output" FontSize="13" Padding="12,6" Margin="8,0"/>
+                            <Button x:Name="CopyButton" Content="Copy Output" FontSize="13" Padding="12,6"/>
+                        </StackPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="Console" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
+                        <Ellipse x:Name="StatusDot" DockPanel.Dock="Left" Fill="#6DE4B0" Width="7" Height="7" Margin="15,0,7,0"/>
+                        <TextBlock x:Name="StatusText" Text="Ready" Foreground="{StaticResource Muted}" FontSize="13"
+                                   VerticalAlignment="Center" Margin="0,0,6,0" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                </Border>
+                <TextBox x:Name="ConsoleBox" IsReadOnly="True" IsUndoEnabled="False" Background="Transparent"
+                         FontFamily="Cascadia Mono, Consolas" FontSize="13" Foreground="#D1E0EF" BorderThickness="0"
+                         VerticalContentAlignment="Top" Padding="12,10" TextWrapping="NoWrap"
+                         HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                         AutomationProperties.Name="Command output"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,162 @@
+<Window x:Class="WindowsTroubleshootingToolkit.Dashboard"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="System dashboard" Icon="Toolkit.ico" Width="1060" Height="752" MinWidth="800" MinHeight="560"
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="14" Background="#101319"
+        Foreground="#F3F6FA" UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Theme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Panel" TargetType="Border">
+                <Setter Property="CornerRadius" Value="11"/>
+                <Setter Property="Padding" Value="15,13"/>
+                <Setter Property="Background" Value="{StaticResource Surface}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+            </Style>
+            <Style TargetType="TextBlock" x:Key="Detail">
+                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                <Setter Property="FontSize" Value="13"/>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Grid Margin="22,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,16">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="RefreshButton" Content="Refresh inventory" Click="RefreshClick" ToolTip="Read local device details again (F5)"/>
+                <Button x:Name="ExportButton" Content="Export report" Click="ExportClick" Margin="10,0,0,0"
+                        Style="{StaticResource Primary}" IsEnabled="False" ToolTip="Save the complete inventory as HTML or CSV"/>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="System dashboard" FontWeight="SemiBold" FontSize="23"/>
+                <TextBlock x:Name="HostLabel" Margin="0,3,10,0" Style="{StaticResource Detail}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+        </DockPanel>
+        <UniformGrid Grid.Row="1" Rows="1" Columns="4" Margin="-5,0">
+            <Border Style="{StaticResource Panel}" Margin="5,0">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE950;" FontFamily="Segoe MDL2 Assets" Foreground="#84D6FF" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="CPU" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <DockPanel Grid.Row="1" Margin="0,5,0,4">
+                        <TextBlock x:Name="CpuNumber" Text="—" FontSize="25" Height="36" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#84D6FF" TextTrimming="CharacterEllipsis"/>
+                        <Viewbox Stretch="Fill" Margin="8,6,0,5" ClipToBounds="True">
+                            <Canvas Width="96" Height="28"><Polyline x:Name="CpuLine" Stroke="#84D6FF" StrokeThickness="1.8" StrokeLineJoin="Round"/></Canvas>
+                        </Viewbox>
+                    </DockPanel>
+                    <TextBlock Grid.Row="2" x:Name="CpuInfo" Text="Sampling…" Style="{StaticResource Detail}" TextTrimming="CharacterEllipsis"/>
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Panel}" Margin="5,0">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE964;" FontFamily="Segoe MDL2 Assets" Foreground="#ADABFF" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Memory" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <DockPanel Grid.Row="1" Margin="0,5,0,4">
+                        <TextBlock x:Name="RamNumber" Text="—" FontSize="25" Height="36" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#ADABFF" TextTrimming="CharacterEllipsis"/>
+                        <Viewbox Stretch="Fill" Margin="8,6,0,5" ClipToBounds="True">
+                            <Canvas Width="96" Height="28"><Polyline x:Name="RamLine" Stroke="#ADABFF" StrokeThickness="1.8" StrokeLineJoin="Round"/></Canvas>
+                        </Viewbox>
+                    </DockPanel>
+                    <TextBlock Grid.Row="2" x:Name="RamInfo" Text="Physical memory" Style="{StaticResource Detail}" TextTrimming="CharacterEllipsis"/>
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Panel}" Margin="5,0">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xEDA2;" FontFamily="Segoe MDL2 Assets" Foreground="#73E3C2" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Disk activity" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <DockPanel Grid.Row="1" Margin="0,5,0,4">
+                        <TextBlock x:Name="DiskNumber" Text="—" FontSize="25" Height="36" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#73E3C2" TextTrimming="CharacterEllipsis"/>
+                        <Viewbox Stretch="Fill" Margin="8,6,0,5" ClipToBounds="True">
+                            <Canvas Width="96" Height="28"><Polyline x:Name="DiskLine" Stroke="#73E3C2" StrokeThickness="1.8" StrokeLineJoin="Round"/></Canvas>
+                        </Viewbox>
+                    </DockPanel>
+                    <TextBlock Grid.Row="2" x:Name="DiskInfo" Text="All physical disks" Style="{StaticResource Detail}" TextTrimming="CharacterEllipsis"/>
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource Panel}" Margin="5,0">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE823;" FontFamily="Segoe MDL2 Assets" Foreground="#F5CD8A" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Uptime" FontWeight="SemiBold"/>
+                    </StackPanel>
+                    <DockPanel Grid.Row="1" Margin="0,5,0,4">
+                        <TextBlock x:Name="UpNumber" Text="—" FontSize="21" Height="36" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#F5CD8A" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
+                    <TextBlock Grid.Row="2" x:Name="UpInfo" Text="Since Windows boot" Style="{StaticResource Detail}" TextTrimming="CharacterEllipsis"/>
+                </Grid>
+            </Border>
+        </UniformGrid>
+        <DockPanel Grid.Row="2" Margin="1,11,0,16">
+            <TextBlock x:Name="SampleTime" DockPanel.Dock="Right" Style="{StaticResource Detail}" Margin="12,0,0,0"/>
+            <TextBlock x:Name="RestartHint" Text="Checking reboot status…" TextTrimming="CharacterEllipsis" Style="{StaticResource Detail}"/>
+        </DockPanel>
+        <DockPanel Grid.Row="3" Margin="0,0,0,9">
+            <Grid DockPanel.Dock="Right" Width="224">
+                <TextBox x:Name="Query" Padding="12,6,30,6" AutomationProperties.Name="Filter current section" TextChanged="FilterChanged"/>
+                <TextBlock x:Name="Hint" Text="Filter this section" Style="{StaticResource Detail}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="13,0"/>
+                <Button x:Name="Erase" Content="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="11" Padding="7,4" Background="Transparent"
+                        BorderThickness="0" AutomationProperties.Name="Clear filter" HorizontalAlignment="Right" Margin="0,0,4,0" Click="ClearQuery" Visibility="Collapsed"/>
+            </Grid>
+            <StackPanel x:Name="Sections" Orientation="Horizontal" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Border Grid.Row="4" Style="{StaticResource Panel}" Padding="0" Background="#161C25">
+            <Grid>
+                <ListBox x:Name="Details" Margin="4" Background="Transparent" BorderThickness="0" Foreground="{StaticResource Ink}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.VirtualizationMode="Recycling"
+                         AutomationProperties.Name="Inventory details">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Row" Background="Transparent" BorderBrush="#26303D" BorderThickness="0,0,0,1" Padding="13,10" CornerRadius="4">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#202B39"/></Trigger>
+                                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="#204562"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="32*"/><ColumnDefinition Width="68*"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" Foreground="#C2CFE0" FontWeight="SemiBold" Margin="0,0,16,0"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock x:Name="Empty" Text="Reading device information…" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+        <DockPanel Grid.Row="5" Margin="0,12,0,0">
+            <Button x:Name="CopyRow" Content="Copy value" DockPanel.Dock="Right" FontSize="13" Padding="12,6" IsEnabled="False"
+                    Click="CopyClick" ToolTip="Copy selected value (Ctrl+C)"/>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                <TextBlock x:Name="Status" Text="Reading local inventory…" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="Note" Style="{StaticResource Detail}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>
