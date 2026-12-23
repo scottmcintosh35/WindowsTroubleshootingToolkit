@@ -24,11 +24,29 @@ function Probe($id,$label,$advice,$tool,[scriptblock]$body) {
     if($text.Length -gt 2400){$text=$text.Substring(0,2400)+' ...'}
     [pscustomobject]@{Id=$id;Name=$label;Status=$r.Status;Evidence=$text;Next=$advice;Tool=$tool} | ConvertTo-Json -Compress
 }
-function Events($log,$ids,$provider='',$days=14,$max=80) {
+function Events($log,$ids,$provider='',$days=14,$max=80,$levels=$null,$pattern='') {
     $filter=@{LogName=$log;StartTime=(Get-Date).AddDays(-$days)}
     if($ids){$filter.Id=$ids}
-    if($provider){$filter.ProviderName=$provider}
-    try{Get-WinEvent -FilterHashtable $filter -MaxEvents $max}
+    if($levels){$filter.Level=$levels}
+    try{
+        # Let Windows filter registered providers before reading the log.
+        if($provider){
+            $filter.ProviderName=$provider
+            try{
+                Get-WinEvent -FilterHashtable $filter -MaxEvents $max
+                return
+            }catch{
+                if($_.FullyQualifiedErrorId -notmatch '^(NoMatchingProvidersFound|NoMatchingLogsFoundForProvider|LogsAndProvidersDontOverlap)(,|$)'){throw}
+                # Mixed or unregistered providers can still have historical records.
+                $filter.Remove('ProviderName')
+            }
+        }
+        if($pattern -or $provider){
+            Get-WinEvent -FilterHashtable $filter | Where-Object {
+                if($pattern){$_.ProviderName -match $pattern}else{$provider -contains $_.ProviderName}
+            } | Select-Object -First $max
+        }else{Get-WinEvent -FilterHashtable $filter -MaxEvents $max}
+    }
     catch{if($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*'){throw}}
 }
 function EventSummary($events,$level='Review') {

@@ -4,7 +4,7 @@ Probe 'certs' 'Certificate expiration' 'Check which apps use the certificate and
     else{Result OK 'No personal certificate expires within 30 days.'}
 }
 Probe 'policy' 'Group Policy processing errors' 'Match the event to the user or computer policy and check DNS and controller access.' 'Group Policy results' {
-    EventSummary @(Events System $null 'Microsoft-Windows-GroupPolicy'|Where-Object Level -in 1,2,3)
+    EventSummary @(Events System $null 'Microsoft-Windows-GroupPolicy' -levels 1,2,3)
 }
 Probe 'gplast' 'Last successful policy processing' 'Compare the timestamps with the last policy change. Check gpresult for effective policy.' 'Group Policy results' {
     $ev=@(Events 'Microsoft-Windows-GroupPolicy/Operational' (8000..8007) '' 90 200)
@@ -23,7 +23,7 @@ Probe 'kerberos' 'Kerberos ticket summary' 'Check the ticket expiration time and
 }
 Probe 'offline' 'Offline Files synchronization' 'Open Sync Center to review conflicts before working on shared files.' 'Folder Options' {
     $cache=Get-CimInstance Win32_OfflineFilesCache
-    $errors=@(Events 'Microsoft-Windows-OfflineFiles/Operational' $null | Where-Object Level -in 1,2,3)
+    $errors=@(Events 'Microsoft-Windows-OfflineFiles/Operational' $null -levels 1,2,3)
     ReviewIf ($errors.Count -gt 0) "Enabled: $($cache.Enabled) / active: $($cache.Active) / recent warning or error events: $($errors.Count)"
 }
 Probe 'maps' 'Mapped drive status' 'Compare the mappings in the affected user session. Enable domain checks to verify access.' 'Mapped network drives' {

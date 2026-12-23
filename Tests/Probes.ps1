@@ -9,13 +9,23 @@ foreach($file in Get-ChildItem "$source\Dx*.ps1"){
 }
 'PASS parse every embedded script'
 . "$source\DxCommon.ps1"
-function Get-WinEvent($FilterHashtable,$MaxEvents) {
-    if($FilterHashtable.Id -contains 1001){
-        [pscustomobject]@{Id=1001;TimeCreated=Get-Date;Message='STOP 0x000000EF';ProviderName='Example'}
+$records=@([pscustomobject]@{Id=1001;TimeCreated=Get-Date;Message='STOP 0x000000EF';ProviderName='Microsoft-Windows-WER-SystemErrorReporting'})
+function Get-WinEvent($FilterHashtable,$MaxEvents=[int]::MaxValue){
+    if($deny){throw [UnauthorizedAccessException]::new()}
+    if($FilterHashtable.ProviderName -contains 'EventLog'){
+        Write-Error 'Missing publisher' -ErrorId NoMatchingProvidersFound -ErrorAction Stop
     }
+    $records | Where-Object {
+        (!$_.LogName -or $_.LogName -eq $FilterHashtable.LogName) -and
+        (!$_.TimeCreated -or $_.TimeCreated -ge $FilterHashtable.StartTime) -and
+        (!$FilterHashtable.Id -or $FilterHashtable.Id -contains $_.Id) -and
+        (!$FilterHashtable.Level -or $FilterHashtable.Level -contains $_.Level) -and
+        (!$FilterHashtable.ProviderName -or $FilterHashtable.ProviderName -contains $_.ProviderName)
+    } | Select-Object -First $MaxEvents
 }
 function Get-CimInstance($ClassName) {
     switch($ClassName){
+        Win32_OfflineFilesCache {[pscustomobject]@{Enabled=$true;Active=$true}}
         Win32_BIOS {[pscustomobject]@{SMBIOSBIOSVersion='2.0';SerialNumber='EXAMPLE'}}
         Win32_ComputerSystem {[pscustomobject]@{Manufacturer='Demo';Model='Test';PartOfDomain=$false}}
         default {throw 'Unexpected class'}
@@ -43,3 +53,38 @@ Assert-Reading 'bios' 'Info' 'EXAMPLE'
 Assert-Reading 'compare' 'Review' 'no A answer'
 Assert-Reading 'join' 'Info' 'Workgroup'
 Assert-Reading 'spool' 'Review' 'Stopped'
+
+function Get-NetIPAddress($AddressFamily){}
+$wanted='policy','offline','power','appcrash','conflict'
+$records=@(1..100 | ForEach-Object {
+    foreach($id in 41,1000,4199){
+        [pscustomobject]@{Id=$id;ProviderName='Unrelated';Level=4}
+    }
+    [pscustomobject]@{Id=1;ProviderName='Microsoft-Windows-GroupPolicy';Level=4}
+})
+$records+=@(
+    [pscustomobject]@{LogName='System';Id=41;ProviderName='Microsoft-Windows-Kernel-Power';Message='Power fault';Level=2}
+    [pscustomobject]@{LogName='System';Id=4199;ProviderName='Tcpip';Message='Conflict';Level=2}
+    [pscustomobject]@{LogName='System';Id=2;ProviderName='Microsoft-Windows-GroupPolicy';Message='Policy fault';Level=2}
+    [pscustomobject]@{LogName='Microsoft-Windows-OfflineFiles/Operational';Id=3;Level=3}
+    [pscustomobject]@{LogName='Application';Id=1002;ProviderName='Application Hang';Properties=@([pscustomobject]@{Value='sample.exe'})}
+)
+$result=@(foreach($module in 'Pc','Domain','Lan'){& "$source\Dx$module.ps1" | ConvertFrom-Json})
+Assert-Reading power Review 'Power fault'
+Assert-Reading appcrash Review 'sample.exe'
+Assert-Reading policy Review 'Policy fault'
+Assert-Reading offline Review 'events: 1'
+Assert-Reading conflict Review Conflict
+
+$wanted='disklog'
+$records=@(1..100|ForEach-Object {[pscustomobject]@{Id=55;ProviderName='Microsoft-Windows-Kernel-Processor-Power'}})
+$records+=[pscustomobject]@{Id=7;ProviderName='disk';Message='bad sector'}
+$result=& "$source\DxPc.ps1" | ConvertFrom-Json
+Assert-Reading disklog Critical 'bad sector'
+$records[-1].Id=157
+$result=& "$source\DxPc.ps1" | ConvertFrom-Json
+Assert-Reading disklog Info '#157'
+$deny=$true
+$result=& "$source\DxPc.ps1" | ConvertFrom-Json
+Assert-Reading disklog Unknown 'Unauthorized'
+$deny=$false

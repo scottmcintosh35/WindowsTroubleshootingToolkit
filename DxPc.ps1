@@ -11,10 +11,10 @@ Probe 'dump' 'Crash dump inventory' 'Preserve the dump for analysis. Dump conten
     else{Detail 'No dump files found at the standard paths.'}
 }
 Probe 'power' 'Unexpected shutdowns' 'Check outage records, power, overheating and crash times. A shutdown event alone does not identify the cause.' 'Event Viewer' {
-    EventSummary @(Events System @(41,6008) | Where-Object ProviderName -in 'Microsoft-Windows-Kernel-Power','EventLog')
+    EventSummary @(Events System @(41,6008) -provider 'Microsoft-Windows-Kernel-Power','EventLog')
 }
 Probe 'appcrash' 'Application crashes and hangs' 'Match the application and faulting module with recent upgrades before repairing the app.' 'Reliability Monitor' {
-    $e=@(Events Application @(1000,1002) | Where-Object ProviderName -in 'Application Error','Application Hang')
+    $e=@(Events Application @(1000,1002) -provider 'Application Error','Application Hang')
     if(!$e){Result OK 'No recorded application crashes or hangs in 14 days.';return}
     $top=$e | Group-Object {$_.Properties[0].Value} | Sort-Object Count -Descending | Select-Object -First 6 | ForEach-Object {
         $f=$_.Group[0];$module=if($f.Id -eq 1000){$f.Properties[3].Value}else{'Hang'}
@@ -48,7 +48,10 @@ Probe 'boot' 'Boot delays' 'Inspect recurring app, driver or service delays in S
     ReviewIf ($delays.Count -gt 0 -or $times[0] -gt 90) $text
 }
 Probe 'disklog' 'Disk and storage errors' 'Preserve important data. Check drive health and controller connections before making changes.' 'Drive reliability counters' {
-    EventSummary @(Events System @(7,11,51,55,129,153,157) | Where-Object ProviderName -match 'disk|stor|ntfs|iastor|nvme') 'Critical'
+    $pattern='disk|stor|ntfs|iastor|nvme'
+    $faults=@(Events System @(7,11,51,55,129,153) -pattern $pattern)
+    if($faults){EventSummary $faults Critical}
+    else{EventSummary @(Events System 157 -pattern $pattern) Info}
 }
 Probe 'memorylog' 'Memory test history' 'A failed result warrants a scheduled memory test. Save work first. Opening this report never reboots Windows.' 'Windows Memory Diagnostic' {
     $e=@(Events System $null 'Microsoft-Windows-MemoryDiagnostics-Results' 90 4)

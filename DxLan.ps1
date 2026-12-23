@@ -1,6 +1,6 @@
 Probe 'conflict' 'IPv4 address conflicts' 'Compare DHCP leases, the event details and equipment logs. A duplicate detection event can also be a false positive.' 'DHCP lease details' {
     $dup=@(Get-NetIPAddress -AddressFamily IPv4 | Where-Object AddressState -eq Duplicate)
-    if($dup){Result Critical ("Duplicate address state: "+($dup.IPAddress -join ', '))}else{EventSummary @(Events System 4199 | Where-Object ProviderName -match 'tcpip')}
+    if($dup){Result Critical ("Duplicate address state: "+($dup.IPAddress -join ', '))}else{EventSummary @(Events System 4199 -pattern 'tcpip')}
 }
 Probe 'lease' 'DHCP and lease details' 'A static address can be intentional. For DHCP compare server, lease expiration and adapter configuration.' 'DHCP lease details' {
     $rows=Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled=True' | ForEach-Object {
