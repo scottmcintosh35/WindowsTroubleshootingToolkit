@@ -22,7 +22,7 @@ public partial class MainWindow
     private readonly Dictionary<string,Button> _navButtons=[];
 
     private static readonly (string Name,string Icon)[] Sections=[
-        ("Home","E80F"),("Health check","E95E"),("Cleanup","EDA2"),("Repairs","E90F"),
+        ("Home","E80F"),("Diagnostics","E9D9"),("Health check","E95E"),("Cleanup","EDA2"),("Repairs","E90F"),
         ("Network","E968"),("Hardware","E7F4"),("Software","E71D"),("Users","E77B"),
         ("Help desk","E897"),("Remote support","E8AF"),("Performance","E9D9"),("Favorites","E734"),
         ("Profiles","E8FD"),("Reports","E9F9"),("Settings","E713"),("Check updates","E895")];
@@ -64,7 +64,7 @@ public partial class MainWindow
 
     private void ApplyWorkspace()
     {
-        Brand.Text=string.IsNullOrWhiteSpace(_prefs.Data.Organization)?"Toolkit 3.0":_prefs.Data.Organization;
+        Brand.Text=string.IsNullOrWhiteSpace(_prefs.Data.Organization)?"Toolkit 4.0":_prefs.Data.Organization;
         Brand.ToolTip=Brand.Text;
         HeaderIcon.Source=SettingsWindow.Decode(_prefs.Data.Logo) is {} logo ? logo :
             Icon is System.Windows.Media.Imaging.BitmapFrame { Decoder: { } decoder }
@@ -80,6 +80,7 @@ public partial class MainWindow
         bool compact=FrameGrid.ActualWidth>0 && FrameGrid.ActualWidth<1000;
         bool narrow=compact && !_collapsed;
         AppName.Text=compact?"Windows Toolkit":"Windows Troubleshooting Toolkit";
+        DiagnoseNetworkButton.Content=compact?"Network test":"Diagnose network";
         SettingsButton.Visibility=narrow?Visibility.Collapsed:Visibility.Visible;
         Side.Width=narrow?64:186;
         Side.Padding=new Thickness(narrow?6:12,18,narrow?5:10,10);
@@ -136,6 +137,7 @@ public partial class MainWindow
     {
         switch(name)
         {
+            case "Diagnostics":OpenDiagnostics(false);return;
             case "Health check":ShowHealth(this,new RoutedEventArgs());return;
             case "Cleanup":OpenStorage(this,new RoutedEventArgs());return;
             case "Profiles":ProfilesClick(this,new RoutedEventArgs());return;
@@ -168,7 +170,7 @@ public partial class MainWindow
     internal static string ReleaseMessage(string? tag)
     {
         if(!Version.TryParse(tag?.TrimStart('v','V'),out var v))return "Release tag was not recognized.";
-        return v>new Version(3,0,0)?$"Version {v} available on GitHub. Review it before installing.":$"Latest public tag {v}. No newer stable build found.";
+        return v>new Version(4,0,0)?$"Version {v} available on GitHub. Review it before installing.":$"Latest public tag {v}. No newer stable build found.";
     }
 
     private async void CheckRelease()
@@ -179,7 +181,7 @@ public partial class MainWindow
         {
             using var client=new HttpClient(new HttpClientHandler {AllowAutoRedirect=false})
                 {Timeout=TimeSpan.FromSeconds(10),MaxResponseContentBufferSize=1048576};
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("WindowsTroubleshootingToolkit/3.0.0");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("WindowsTroubleshootingToolkit/4.0.0");
             var data=await client.GetStringAsync("https://api.github.com/repos/scottmcintosh35/WindowsTroubleshootingToolkit/releases/latest");
             using var doc=JsonDocument.Parse(data);
             Append(ReleaseMessage(doc.RootElement.GetProperty("tag_name").GetString()));

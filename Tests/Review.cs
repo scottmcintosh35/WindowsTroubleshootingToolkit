@@ -185,7 +185,7 @@ public partial class MainWindow
             Check(w.Cards.Items.OfType<Tool>().All(t=>!t.NeedsAdmin && !t.Confirm),"standard view");
             w.ToggleMode(w,new RoutedEventArgs());
             Check(w.Cards.Items.Count==162,"technician view");
-            Check(ReleaseMessage("v3.1.0").Contains("available") && ReleaseMessage("v3.0.0").Contains("No newer"),"offline version comparisons");
+            Check(ReleaseMessage("v4.1.0").Contains("available") && ReleaseMessage("v4.0.0").Contains("No newer"),"offline version comparisons");
             Check(Ticket(snap,"Test Org",true).Contains(Environment.MachineName) && Ticket(snap,"Test Org",true).Contains("Test Org"),"ticket preview");
             var offered=w._tools.Where(Eligible).ToList();
             Check(offered.All(t=>!t.OpenWindow && t.Inputs.Count==0 && !t.Command.Contains("shutdown")),"profile restrictions");
@@ -210,11 +210,82 @@ public partial class MainWindow
             Check(!previewWindow.Clean.IsEnabled && (string)previewWindow.Clean.Content=="Preview only","cleanup protected in preview");
             Check(SettingsWindow.Decode("invalid")==null,"invalid logo rejected");
             var png=new PngBitmapEncoder();
-            png.Frames.Add(BitmapFrame.Create((BitmapSource)w.HeaderIcon.Source));
+            png.Frames.Add(BitmapFrame.Create((BitmapSource)w.HeaderIcon.Source!));
             using(var memory=new MemoryStream()){
                 png.Save(memory);
                 Check(SettingsWindow.Decode(Convert.ToBase64String(memory.ToArray()))!=null,"PNG brand decoding");
             }
+            var matrix=AssetCode.Matrix("ASSET-2042");
+            Check(string.Concat(matrix.Cast<bool>().Select(x=>x?"1":"0"))=="111111100010001000100010001111111100000100100010001000100001000001101110101001000100010001001011101101110100100110011001100101011101101110100100110011001100101011101100000100011101110111011101000001111111101010101010101010101111111000000001001000100010001000000000111011111000100010001000111000100110011010101110111011101110010000001011100011101110111011101000111111101011110111011101110100011000001100100011001100110011001110011011000001111001100110011000100110001001100100010001000100010111111001110010111000100010001011101001001110111010100010001000110011001011110011111110111011101110011000010000100111101110111011101000011101100011100111011101110100011001101100101111001100110011001111001010010010101001100110011000101000101111111010010001000100010110111010011001001000100010001011101000100011110000100010001000111111001000000001111110111011101100010010111111101001101110111010101010111100000101010111011101110100011011101110101111001100110011111111000101110100011001100110011101101010101110101000010001000101001100001100000101111000100010000010111010111111101010100010001000111100111","independent QR vector");
+            var links=RoutePlan.All.Select(plan=>plan.Tool).Concat(liveToolNames());
+            static System.Collections.Generic.IEnumerable<string> liveToolNames(){
+                foreach(var part in new[]{"Pc","Domain","Lan","Hardware","Apps","Active","Joined"})
+                foreach(System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(DiagnosticEngine.Script(part),@"(?m)^Probe .* '([^']*)' \{"))
+                    yield return m.Groups[1].Value;
+            }
+            Check(links.All(label=>label is "" or "Cleanup" || stock.Any(t=>t.Label==label)),"diagnostic links exist in catalog");
+            Check(RoutePlan.All.Length==19,"five broad plans and fourteen symptoms");
+            Check(NetworkProbe.Address(["169.254.0.1"]).Status=="Review" && NetworkProbe.Address(["192.0.2.1"]).Status=="OK","APIPA rules");
+            Check(NetworkProbe.Stats([10,null,12,16]).Evidence.Contains("25%"),"packet loss");
+            Check(DiagnosticEngine.Explain("0x80070005").Contains("2147942405"),"HRESULT lookup");
+            var profile=Department.Parse("""{"Name":"Fixture","Asset":"ASSET-2042","Expected":{"tpm":"Ready"}}""");
+            try{Department.Parse("""{"Endpoints":[{"Host":"192.0.2.1/24","Port":22}]}""");throw new Exception("Unsafe target");}catch(InvalidDataException){}
+            try{Department.Parse("""{"Script":"whoami"}""");throw new Exception("Unknown profile property");}catch(JsonException){}
+            var request=new Request(RoutePlan.All[0],profile,false,false,false,false);
+            Check(request.Profile.Consent(request)=="","no outbound checks selected");
+            Check(Department.ServiceState("EventLog").Length>0,"local service query");
+            var diag=new DiagnosticReport(DateTimeOffset.UtcNow,"Test","Desk","Test",[
+              new("external","Direct","OK","connected",""),
+              new("dns","DNS","Review","<script>","Check resolver","DNS lookup")],[10,null,25]);
+            Check(diag.Conclusion.Contains("name resolution"),"DNS isolation");
+            Check(!SupportBundle.Html(diag).Contains("<script>"),"escape diagnostic reports");
+            using(var blob=new MemoryStream()){
+                SupportBundle.Package(blob,diag);blob.Position=0;
+                using var pack=new System.IO.Compression.ZipArchive(blob);
+                Check(pack.Entries.Count==3,"offline support ZIP");
+            }
+            var changes=diag with {Checks=[new("dns","DNS","OK","resolved","")]};
+            Check(SupportBundle.Compare(diag,changes).Contains("Review → OK"),"snapshot comparison");
+            profile.Compare(changes.Checks);
+            Check(changes.Checks.Last().Status=="Unknown","missing baseline data");
+            Check(SupportBundle.Ticket(diag,"example").Contains("Reported problem: example"),"ticket summary");
+            var cts=new System.Threading.CancellationToken(true);
+            try{DiagnosticEngine.RunGroup("Pc",request,cts).GetAwaiter().GetResult();throw new Exception("No cancellation");}catch(OperationCanceledException){}
+            foreach(var name in new[]{"Joined","Active"}){
+                try{DiagnosticEngine.RunGroup(name,request,default).GetAwaiter().GetResult();throw new Exception("Live checks started");}catch(InvalidOperationException){}
+            }
+            foreach(var part in new[]{"Common","Pc","Domain","Lan","Hardware","Apps","Active","Joined"})
+                Check(DiagnosticEngine.Script(part).Length>50,part+" resource");
+            var liveDx=System.Threading.Tasks.Task.Run(()=>DiagnosticEngine.Run(request with{Profile=new Department()},new Progress<string>(),new Progress<Pulse>(),default)).GetAwaiter().GetResult();
+            foreach(var x in liveDx.Checks)Console.WriteLine("Probe "+x.Id.Split('.')[0]+" "+x.Status);
+            Check(liveDx.Checks.Count>=40 && liveDx.Checks.Any(x=>x.Id=="dump" && x.Status=="Info") && liveDx.Checks.Any(x=>x.Id=="bios" && (x.Status=="Info" || (x.Status=="Unknown" && x.Evidence.StartsWith("Unavailable - ")))),"live local diagnosis");
+            Check(liveDx.Checks.All(x=>x.Id is not ("dns" or "dc" or "trust" or "route")),"offline plan skips active probes");
+            var dw=new DiagnosticsWindow(new Department());
+            Check(!dw.Desk.IsEnabled && dw.Live.IsChecked==false && dw.Joined.IsChecked==false,"local defaults");
+            foreach(var plan in RoutePlan.All) {
+                dw.SelectPlan(plan);
+                Check(dw.PlanName.Text==plan.Label && dw.Live.IsChecked==plan.Network && dw.Joined.IsChecked==plan.Domain,"select "+plan.Label);
+            }
+            dw.SelectPlan(RoutePlan.All[1]);
+            var example=diag with {Checks=[
+              new("dns","System name resolution","Review","The configured name did not resolve.","Verify the name and configured DNS servers.","DNS lookup"),
+              new("latency","Latency and packet loss","Info","12/12 replies. Average latency 18 ms.","Repeat the test while the issue is happening.","Continuous connection monitor"),
+              new("external","Direct IP connection","OK","Connection accepted.","A single successful connection does not confirm access to all sites.")],Latency=[18,17,18,19,21,16,17,19,18,17,21,17]};
+            dw.Display(example);
+            Render(dw,1080,755,"diagnose");
+            Check(dw.Results.Items.Count==3 && dw.Diff.IsEnabled && dw.Graph.Children.Count==23,"findings and plot");
+            dw.Alerts.IsChecked=true;
+            Check(dw.Results.Items.Count==1,"alerts filter");
+            dw.Query.Text="nonsense";
+            Check(dw.Results.Items.Count==0,"search filter");
+            dw.SelectPlan(RoutePlan.All[0]);
+            Check(!dw.SaveReport.IsEnabled && dw.Results.Items.Count==0,"no stale diagnostic export");
+            Check(AssetCode.Image("EXAMPLE").PixelWidth==410,"QR bitmap");
+            var jsonPath=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".json");
+            try{
+                File.WriteAllText(jsonPath,SupportBundle.Export(example));
+                Check(SupportBundle.Load(jsonPath).Checks.SequenceEqual(example.Checks),"snapshot roundtrip");
+            }finally{File.Delete(jsonPath);}
             return 0;
         }
         catch(Exception ex){Console.Error.WriteLine(ex);return 1;}

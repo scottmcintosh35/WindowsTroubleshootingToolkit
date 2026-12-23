@@ -1,7 +1,7 @@
 <Window x:Class="WindowsTroubleshootingToolkit.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Windows Troubleshooting Toolkit 3.0" Icon="Toolkit.ico" Width="1250" Height="870"
+        Title="Windows Troubleshooting Toolkit 4.0" Icon="Toolkit.ico" Width="1250" Height="870"
         MinWidth="790" MinHeight="630" WindowStartupLocation="CenterScreen"
         Background="#101319" Foreground="#F3F6FA" FontFamily="Segoe UI"
         FontSize="14" UseLayoutRounding="True" SnapsToDevicePixels="True">
@@ -55,7 +55,7 @@
       <DockPanel>
        <StackPanel DockPanel.Dock="Top" Margin="9,0,0,16">
         <TextBlock Text="WORKSPACE" Foreground="#8FD8FE" FontWeight="Bold" FontSize="12"/>
-        <TextBlock Name="Brand" Text="Toolkit 3.0" TextTrimming="CharacterEllipsis" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,0"/>
+        <TextBlock Name="Brand" Text="Toolkit 4.0" TextTrimming="CharacterEllipsis" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,0"/>
        </StackPanel>
        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Name="Nav"/>
@@ -122,6 +122,8 @@
               </DockPanel>
               <Border Name="HomeStrip" Margin="0,10,0,0" CornerRadius="10" Background="#162D3D" Padding="14,11">
                <DockPanel>
+                <Button x:Name="DiagnoseButton" DockPanel.Dock="Right" Content="Diagnose this PC" Style="{StaticResource Primary}" Click="DiagnoseClick" ToolTip="Run local checks and see recommendations" Padding="12,7" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                <Button x:Name="DiagnoseNetworkButton" DockPanel.Dock="Right" Content="Diagnose network" Click="NetworkClick" ToolTip="Review the destinations and confirm before running live tests" Padding="10,7" Margin="8,0,0,0" VerticalAlignment="Center"/>
                 <Button DockPanel.Dock="Right" Content="Copy for ticket" Click="CopyTicket" Padding="10,6" Margin="8,0,0,0" VerticalAlignment="Center"/>
                 <Button DockPanel.Dock="Right" Content="Profiles" Click="ProfilesClick" Padding="10,6" VerticalAlignment="Center"/>
                 <StackPanel VerticalAlignment="Center">

@@ -29,7 +29,7 @@ internal record HealthReport(DateTimeOffset Captured,string WindowsBuild,List<Fi
             table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:.7em;border-bottom:1px solid #ccd8e2}
             thead{background:#edf5fb}tr{break-inside:avoid}strong{color:#914807}small{display:block;color:#465870;font-size:.93em}
             @media(max-width:620px){th,td{display:block;padding:.3em}thead{display:none}tr{display:block;margin-bottom:1em}}
-            </style><body><header>WINDOWS TROUBLESHOOTING TOOLKIT 3.0.0</header>
+            </style><body><header>WINDOWS TROUBLESHOOTING TOOLKIT 4.0.0</header>
             <h1>Local health check</h1>
             """);
         doc.Append($"<p>{Captured:u} · Windows {E(WindowsBuild)}</p><h2>{E(Summary)}</h2>")

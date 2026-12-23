@@ -1,5 +1,7 @@
 $ErrorActionPreference='Stop'
 $source=Split-Path $PSScriptRoot
+& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -File "$PSScriptRoot\Probes.ps1"
+if ($LASTEXITCODE) {throw "Probe tests failed"}
 $dest=Join-Path ([IO.Path]::GetTempPath()) ("ToolkitTest-"+[Guid]::NewGuid())
 New-Item -ItemType Directory $dest | Out-Null
 Copy-Item "$source\*.*","$PSScriptRoot\*.cs" -Destination $dest -Exclude Run.ps1

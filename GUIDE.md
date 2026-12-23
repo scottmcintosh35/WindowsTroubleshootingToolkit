@@ -1,10 +1,63 @@
-# Windows Troubleshooting Toolkit 3.0.0
+# Windows Troubleshooting Toolkit 4.0.0
 
 A .NET 8 WPF app for 64-bit Windows. There are 162 tools across 18 categories. Select **All tools** and press Ctrl+F to search the entire list by name, description or command.
 
 ## Starting the toolkit
 
 Extract the portable ZIP into a new folder and launch WindowsTroubleshootingToolkit.exe from there. Keep its runtime files together. The smaller single EXE uses the installed x64 .NET 8 Desktop Runtime. Both have the custom toolbox icon. Drag the divider above Console to resize it or double-click to reset. Windows shortcuts open separately. Their availability depends on Windows features and edition.
+
+## 4.0.0 · Guided diagnostics
+
+On Home, select **Diagnose this PC** to start the local checks. Use **Diagnose network** to review the destinations and confirm a live network check. Open **Diagnostics** in the sidebar to customize a run or select a symptom. Switch plans only after exporting any result you need. A new selection, profile or run replaces the previous result.
+
+The diagnostic assistant uses local rules and does not submit data to an AI service. It orders findings by severity and suggests next steps. Critical calls for prompt review. Review means the result may need attention. Unknown means a useful reading could not be obtained. Info supplies context. OK applies only to the individual reading. **Needs review** filters to Critical and Review. Search by check ID, text or status to find other results.
+
+Choose a **Find** link to bring up a matching tool. Reopen Diagnostics in the sidebar to return to the findings. **Verify system files** locates the elevated SFC verification card. **Cleanup** opens the separate storage window. These shortcuts do not execute repairs. Existing elevation, confirmation, preview and Standard mode restrictions still apply to catalog tools. Preview mode allows diagnostics and prompted connectivity tests. Cancel stops the diagnostic run and discards the results.
+
+### Coverage
+
+| Plan | Checks and interpretation |
+| --- | --- |
+| Diagnose this PC | Includes the local plans below, free space, processor, memory, disk activity, uptime and restart flags. Reviews bug checks and stop codes, dump names and dates, shutdowns, app faults, reliability, drivers, updates, boot delays, disk and memory errors. The typical event window is 14 days, with a limited number of recent records. Dump contents are never opened. |
+| Diagnose network | Looks for addressing and DHCP problems, reported conflicts, link speed, adapter error changes, disconnects, Wi-Fi channels, proxies and active firewall profiles. Live tests compare gateway replies, direct TCP, DNS answers, reverse DNS, latency, loss and jitter. Optional tests estimate IPv4 MTU up to 1500 bytes and collect a short PathPing sample. Echo filtering, a blocked test site or split DNS can affect results. |
+| Domain & policy | Looks at session identity, Kerberos ticket information, Group Policy errors and last successes, certificate expiry, mappings, Offline Files and Office licensing. With permission, checks controller discovery, DNS records, trust, SYSVOL, NETLOGON, clock difference, computer location, current account lockout and expiration, and mapped drive listing access. Listing a directory cannot establish write permissions. |
+| Hardware | Reviews memory slots, speeds and firmware capacity, SSD wear, NVMe health, BIOS, serial number, TPM, Secure Boot, CPU limits, GPU, USB connection history, monitors, battery cycles, power and WHEA events. Select Dell support to open the vendor site manually. No tag is appended. |
+| Apps & peripherals | Covers local printer queues, ports and spooler, scanner and WIA, audio, camera consent, Office, PDF and file associations, browsers, mail client, Windows Search, Remote Desktop and pending installers. Use a department endpoint for a TCP reachability test. |
+
+Choose from 14 symptoms covering internet access, a slow PC, printing, missing drives, domain sign-in, email, sound, disk space, Windows Update, crashes, slow startup, connection drops, USB devices and apps that will not open. Each combines related checks and links to a suggested tool.
+
+### Network choices and data handling
+
+The local plan starts with live tests, domain access and profile endpoints off. Windows may perform its usual background activity. **Live network tests** requests permission to check gateways, the configured test address (default 1.1.1.1, TCP 443 and 12 echo samples), and configured resolvers (default name www.microsoft.com). Jitter is mean absolute change between consecutive replies. **Domain and shares** can authenticate to your directory and existing mappings using the process identity. Use the affected account. **Profile endpoints** tests only the listed TCP destinations. Authorize only known hosts. A successful connection does not verify application sign-in or service health.
+
+**Export report** includes all findings, even when filtered. Choose printable HTML, a JSON snapshot or a ZIP containing both plus a ticket draft. **Compare snapshot** reads an earlier JSON from the same plan and department. Confirm the device and time yourself. **Copy for Zoho Desk** opens an editable preview and copies only on request. There is no automatic upload. Reports can contain sensitive account and ticket metadata, internal addresses, share paths, event messages and serial numbers. Keep them private. The smaller Health check remains available for a reduced report.
+
+**Asset QR code** generates a local PNG from an ID or inventory URL of up to 78 printable ASCII characters. It starts with the profile asset or computer name. Anyone who sees the code can read it. **Error code lookup** accepts decimal Windows codes and hexadecimal HRESULTs and uses local messages.
+
+### Department profiles
+
+Open **Department profile** within Diagnostics. Use Example, edit it, then choose Save as to keep a separate JSON file in a private location. Apply keeps the profile for this app session. Open it again after restarting. This is separate from maintenance profiles and tools.json.
+
+```json
+{
+  "Name": "Service desk",
+  "TestIP": "1.1.1.1",
+  "DnsName": "www.microsoft.com",
+  "MinimumMbps": 1000,
+  "Asset": "PC-2042",
+  "Services": ["Spooler"],
+  "Endpoints": [{"Host": "printer.example", "Port": 9100}],
+  "Expected": {"svc.Spooler": "Running"}
+}
+```
+
+Replace example hosts with approved destinations. Up to 20 named local services and 10 exact host and port pairs are supported. MinimumMbps applies to Ethernet. Expected maps the ID printed on a finding to a case-insensitive text fragment. A missing reading is Unknown. Text matching can depend on Windows language and is only an aid to comparison. Never store credentials in a profile.
+
+### Testing and limitations
+
+The source includes Tests/Run.ps1 for Windows x64 with the .NET 8 SDK and Windows PowerShell. It runs parser and mock checks, tests a disposable copy of the app, renders the interface and collects local diagnostic readings. The test suite exercises cleanup only on temporary fixtures. It skips live endpoint, domain, share and internet checks and does not run catalog repairs or shutdowns.
+
+A blocked PowerShell host, restricted event log or CIM class, unsupported firmware, non-English command output or timeout can limit results. The hardware checks cannot independently measure power supply voltages or establish the cause of a crash. Some versions of Office do not expose activation through Windows. Review the results on representative hardware and a test domain before deployment. The review build is unsigned.
 
 ## 2.1.0 · Cleanup and storage
 
@@ -143,7 +196,7 @@ Use a fresh folder. The archive includes the complete project and replaces the f
 ```powershell
 dotnet --list-sdks
 dotnet new wpf --name WindowsTroubleshootingToolkit --no-restore
-Expand-Archive -LiteralPath .\WindowsTroubleshootingToolkit-3.0.0-Source.zip -DestinationPath .\WindowsTroubleshootingToolkit -Force
+Expand-Archive -LiteralPath .\WindowsTroubleshootingToolkit-4.0.0-Source.zip -DestinationPath .\WindowsTroubleshootingToolkit -Force
 Set-Location .\WindowsTroubleshootingToolkit
 dotnet restore
 dotnet build -c Release --no-restore
