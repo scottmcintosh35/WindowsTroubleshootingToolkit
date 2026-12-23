@@ -1,10 +1,21 @@
-# Windows Troubleshooting Toolkit 4.1.0
+# Windows Troubleshooting Toolkit 4.2.0
 
-A .NET 10 WPF app for 64-bit Windows. There are 165 tools across 18 categories. Select **All tools** and press Ctrl+F to search the entire list by name, description or command.
+A .NET 10 WPF app for 64-bit Windows. There are 166 tools across 18 categories. Select **All tools** and press Ctrl+F to search the entire list by name, description or command.
 
 ## Starting the toolkit
 
 Extract the portable ZIP into a new folder and launch WindowsTroubleshootingToolkit.exe from there. Keep its runtime files together. The smaller single EXE uses the installed x64 .NET 10 Desktop Runtime. Both have the custom toolbox icon. Drag the divider above Console to resize it or double-click to reset. Windows shortcuts open separately. Their availability depends on Windows features and edition.
+
+## 4.2.0 · Remote health check
+
+Checks another PC over the network from yours. Open it from **Health check → Check another PC…** for a report you can export, or use the **Remote health check** card under Remote Support for text in the console. Standard view hides both.
+
+- **What it reads:** computer name and signed-in user, drive space, drive health, restart status, uptime, clock, memory, processor, failed automatic services, Microsoft Defender, the last Windows update, blue screens and unexpected shutdowns, app crashes, and device problems. Event checks cover the last 14 days.
+- **What it changes:** nothing. It sends read queries only. No script or program runs on the other PC.
+- **What it needs:** your Windows account must be an administrator on that PC. If it is not, start the toolkit with an account that is. The other PC must allow Windows Remote Management (WinRM) or WMI through its firewall. The toolkit tries WinRM first, then WMI. It never turns either one on.
+- **Names:** use the PC name on a domain. An IPv4 address works only where Windows allows it. If a different PC answers, the first result says so, which usually means an old DNS record.
+- **Unknown** means that PC blocked or does not support that reading. If the connection drops, the readings already received are kept.
+- Exported remote reports include the PC name, the signed-in user and app names. Review them before sharing.
 
 ## 4.1.0 · DNS and route tools
 
@@ -134,7 +145,7 @@ Keep a backup of your old tools.json. Extract into a new folder and copy the rev
 
 ## Local health check · 2.0.0
 
-Select Health check or press Ctrl+H for a local, read-only snapshot. No administrator rights are requested. Use F5 to sample again or Escape to close. The check never launches a tool, accesses a remote PC or runs a repair. Opening this window does not add to command history.
+Select Health check or press Ctrl+H for a local, read-only snapshot. No administrator rights are requested. Use F5 to sample again or Escape to close. The local check never launches a tool, accesses a remote PC or runs a repair. **Check another PC…** opens the separate remote check. Opening this window does not add to command history.
 
 - Windows drive space is flagged when less than 10% or less than 5 GiB is available to this account.
 - Restart flags cover Windows servicing, Windows Update and pending file renames. These indicators are advisory.
@@ -231,7 +242,7 @@ Use a fresh folder. The archive includes the complete project and replaces the f
 ```powershell
 dotnet --list-sdks
 dotnet new wpf --name WindowsTroubleshootingToolkit --no-restore
-Expand-Archive -LiteralPath .\WindowsTroubleshootingToolkit-4.1.0-Source.zip -DestinationPath .\WindowsTroubleshootingToolkit -Force
+Expand-Archive -LiteralPath .\WindowsTroubleshootingToolkit-4.2.0-Source.zip -DestinationPath .\WindowsTroubleshootingToolkit -Force
 Set-Location .\WindowsTroubleshootingToolkit
 dotnet restore
 dotnet build -c Release --no-restore
@@ -318,6 +329,6 @@ The app parses templates before substitution and sends each argument through `Pr
 - `WindowsTroubleshootingToolkit.csproj` contains the WPF, build, resource and publish settings.
 - `App.xaml` and `App.xaml.cs` define application startup.
 - `MainWindow.xaml` and `MainWindow.xaml.cs` contain the complete layout, catalog, validation, execution and process controls.
-- `tools.json` contains all 165 tools.
+- `tools.json` contains all 166 tools.
 
 [Microsoft single-file deployment](https://learn.microsoft.com/dotnet/core/deploying/single-file/overview) · [Windows shutdown options](https://learn.microsoft.com/windows-server/administration/windows-commands/shutdown)

@@ -40,7 +40,7 @@ public partial class MainWindow
             var app=new App { ShutdownMode=ShutdownMode.OnExplicitShutdown };
             var defaults=Catalog.Defaults();
             var stock=Catalog.Parse(defaults);
-            Check(stock.Count==165 && stock.Take(105).All(t=>t.AddedIn!="1.6"),"catalog");
+            Check(stock.Count==166 && stock.Take(105).All(t=>t.AddedIn!="1.6"),"catalog");
             foreach(var t in stock.Skip(105).Take(9))
             {
                 var step=CommandPlan.Build(t,new System.Collections.Generic.Dictionary<string,string>()).Single();
@@ -52,16 +52,16 @@ public partial class MainWindow
             Check(Maintenance.Change(new CommandStep("DISM.exe",["/Online","/Cleanup-Image","/RestoreHealth"])),"resolved policy");
             Check(stock.Where(t=>t.Command.StartsWith("shutdown")).All(t=>t.Confirm && t.NeedsAdmin),"remote guards");
             var old=JsonSerializer.Serialize(stock.Take(105)).Replace("Ping a device","Custom ping");
-            Check(!File.Exists(Catalog.Location) && Catalog.Load(defaults,out _).Count==165 && !File.Exists(Catalog.Location),"first launch without catalog write");
+            Check(!File.Exists(Catalog.Location) && Catalog.Load(defaults,out _).Count==166 && !File.Exists(Catalog.Location),"first launch without catalog write");
             File.WriteAllText(Catalog.Location,defaults);
             Check(Catalog.Load(defaults.Replace("Ping a device","Updated ping"),out _)[0].Label=="Updated ping","old full copy inherits update");
             File.WriteAllText(Catalog.Location,"{");
-            Check(Catalog.Startup(defaults,out var warning).Count==165 && warning!.Contains("Cannot load") && File.ReadAllText(Catalog.Location)=="{","invalid catalog preserved");
+            Check(Catalog.Startup(defaults,out var warning).Count==166 && warning!.Contains("Cannot load") && File.ReadAllText(Catalog.Location)=="{","invalid catalog preserved");
             try
             {
                 File.WriteAllText(Catalog.Location,old);
                 var upgraded=Catalog.Load(defaults,out var notice);
-                Check(upgraded.Count==165 && upgraded[0].Label=="Custom ping" && notice!=null &&
+                Check(upgraded.Count==166 && upgraded[0].Label=="Custom ping" && notice!=null &&
                     File.ReadAllText(Catalog.Location)==old,"non-destructive upgrade");
             }
             finally { File.WriteAllText(Catalog.Location,defaults); }
@@ -136,7 +136,7 @@ public partial class MainWindow
             Check(w.ConsoleBox.Text.Length<=500000,"bounded console");
             Check(InventoryReport.Build([new InventoryRow("Test","Input","=1+2")],null,DateTimeOffset.UtcNow,null,false)
                 .Contains("'=1+2"),"inventory CSV formula guard");
-            Check(Catalog.Parse(defaults).Select(t=>t.Id).Distinct().Count()==165,"unique stock IDs");
+            Check(Catalog.Parse(defaults).Select(t=>t.Id).Distinct().Count()==166,"unique stock IDs");
             var storage=new StorageWindow(false);
             Render(storage,840,670,"cleanup");
             Check(!storage.Clean.IsEnabled,"cleanup starts locked");
@@ -165,7 +165,7 @@ public partial class MainWindow
             Check(additions.Length==FieldActions.Items.Count,"every extension has a recipe");
             foreach(var card in additions)
             {
-                var plan=CommandPlan.Build(card,card.Inputs.ToDictionary(x=>x.Key,x=>x.DefaultVal!));
+                var plan=CommandPlan.Build(card,card.Inputs.ToDictionary(x=>x.Key,x=>x.Key=="target"?"PC-01":x.DefaultVal!));
                 Check(plan.Count>0 && plan.All(x=>x.FileName.StartsWith(Environment.SystemDirectory)),card.Label+" plan");
                 if(card.Confirm)
                 {
@@ -190,8 +190,8 @@ public partial class MainWindow
             Check(CommandPlan.Validate(ping," 5 ")=="5" && CommandPlan.Validate(ping,"100")=="100","PathPing samples");
             foreach(var text in new[]{"4","101","-n","5 1",""})
                 try{CommandPlan.Validate(ping,text);throw new Exception("Accepted samples "+text);}catch(ArgumentException){}
-            foreach(var card in additions.Where(t=>t.AddedIn=="4.1"))
-                Check(CommandPlan.Build(card,card.Inputs.ToDictionary(x=>x.Key,x=>x.DefaultVal!)).Single().Arguments.Sum(x=>x.Length+x.Count(c=>c=='"'))<30000,card.Label+" fits the Windows command line");
+            foreach(var card in additions.Where(t=>t.AddedIn is "4.1" or "4.2"))
+                Check(CommandPlan.Build(card,card.Inputs.ToDictionary(x=>x.Key,x=>x.Key=="target"?"PC-01":x.DefaultVal!)).Single().Arguments.Sum(x=>x.Length+x.Count(c=>c=='"'))<30000,card.Label+" fits the Windows command line");
             var sequence=CommandPlan.Build(stock.Single(t=>t.Command=="toolkit:guided-repair"),new System.Collections.Generic.Dictionary<string,string>());
             Check(sequence.Count==2 && sequence[0].FileName.EndsWith("dism.exe") && sequence[1].FileName.EndsWith("sfc.exe"),"repair order");
             w.ConsoleBox.Clear();
@@ -199,7 +199,7 @@ public partial class MainWindow
             w.Navigate("Home");
             w.Machine.Text="WORKSTATION   /   Windows";
             w.MachineInfo.Text="Storage and uptime available on this PC";
-            w.Append("Loaded 165 tools. Select a card to begin.");
+            w.Append("Loaded 166 tools. Select a card to begin.");
             Render(w,1220,820,"home");
             w.Navigate("Network");
             Check(w.Cards.Items.OfType<Tool>().Any(t=>t.Command.StartsWith("toolkit:subnet")),"network navigation");
@@ -207,7 +207,7 @@ public partial class MainWindow
             w.ToggleMode(w,new RoutedEventArgs());
             Check(w.Cards.Items.OfType<Tool>().All(t=>!t.NeedsAdmin && !t.Confirm),"standard view");
             w.ToggleMode(w,new RoutedEventArgs());
-            Check(w.Cards.Items.Count==165,"technician view");
+            Check(w.Cards.Items.Count==166,"technician view");
             Check(ReleaseMessage("v"+(Version.Parse(BuildInfo.Version).Major+1)+".0.0").Contains("available") && ReleaseMessage("v"+BuildInfo.Version).Contains("No newer"),"offline version comparisons");
             Check(Ticket(snap,"Test Org",true).Contains(Environment.MachineName) && Ticket(snap,"Test Org",true).Contains("Test Org"),"ticket preview");
             var custom=Catalog.Parse(old)[0];
@@ -406,6 +406,7 @@ public partial class MainWindow
             Directory.Move(moved,moved+"-moved");
             Check(!Cleaner.Remove(found[0]) && Cleaner.Remove(found.First(x=>Path.GetDirectoryName(x.Path)!=moved)),"removal rechecks folders after scan");
             CleanupChecks(sandbox);
+            RemoteChecks(stock,snap);
             int active=0,peak=0;
             object gate=new();
             var local=DiagnosticEngine.RunLocalGroups(RoutePlan.All[0],default,async (group,key,ct)=>{
@@ -452,6 +453,52 @@ public partial class MainWindow
             return 0;
         }
         catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
+    }
+
+    // Local child processes stand in for the other PC. No network target is contacted.
+    private static void RemoteChecks(System.Collections.Generic.IEnumerable<Tool> stock,HealthReport local)
+    {
+        var card=stock.Single(t=>t.Label=="Remote health check");
+        foreach(var name in new[]{"localhost",Environment.MachineName,"127.0.0.1","a b","-x","pc;calc",@"\\pc",""})
+            try{CommandPlan.Validate(card.Inputs[0],name);throw new Exception("Accepted target "+name);}catch(ArgumentException){}
+        var step=CommandPlan.Build(card,new System.Collections.Generic.Dictionary<string,string>{["target"]="PC-01"}).Single();
+        Check(step.Fields!["target"]=="PC-01" && !step.Arguments.Any(a=>a.Contains("PC-01")) && !card.Confirm && !card.NeedsAdmin,"remote target stays out of the script");
+        var info=ToolkitActions.Child("RemoteHealth","Invoke-RemoteHealth -Json",new(){["target"]="PC-01"});
+        Check(info.Environment["WTK_target"]=="PC-01" && !info.Environment.ContainsKey("PSModulePath") && info.ArgumentList.Sum(a=>a.Length+a.Count(c=>c=='"'))<30000,"remote check child process");
+
+        System.Collections.Generic.List<Finding> seen=[];
+        HealthReport Run(string script,int seconds=30,System.Threading.CancellationToken token=default)
+        {
+            seen.Clear();
+            var child=ToolkitActions.Child("RemoteHealth","exit 0",[]);
+            child.ArgumentList[^1]=script;
+            return System.Threading.Tasks.Task.Run(()=>RemoteHealth.ReadAsync(child,"PC-01",TimeSpan.FromSeconds(seconds),f=>{lock(seen)seen.Add(f);},token)).GetAwaiter().GetResult();
+        }
+        const string row="'{\"Name\":\"Memory\",\"Status\":\"OK\",\"Value\":\"40%\",\"Guidance\":\"Fine\"}'\n";
+        var done=Run(row+"'noise'\n'{\"Done\":true,\"Build\":\"26200\"}'");
+        Check(done.Checks.Count==1 && done.WindowsBuild=="26200" && done.Target=="PC-01" && seen.Count==1,"remote readings");
+        var dropped=Run(row);
+        Check(dropped.Checks.Count==2 && dropped.Checks[1].Status=="Unknown","dropped connection keeps earlier readings");
+        var slow=Run(row+"[Console]::Out.Flush();Start-Sleep 30",6);
+        Check(slow.Checks.Count==2 && slow.Checks[1].Guidance.Contains("too long"),"slow PC keeps earlier readings");
+        foreach(var (script,text) in new[]{("'{\"Error\":\"Access denied. Test.\"}'\nexit 1","Access denied"),("exit 1","No readings")})
+            try{Run(script);throw new Exception("Accepted a failed check");}catch(IOException e){Check(e.Message.Contains(text),"remote failure: "+text);}
+        using(var cancel=new System.Threading.CancellationTokenSource(500))
+            try{Run("Start-Sleep 30",30,cancel.Token);throw new Exception("Cancellation ignored");}catch(OperationCanceledException){Check(true,"remote check cancellation");}
+
+        var remote=local with{Target="PC-01",Checks=[new("Computer","Info","PC-01","Test"),new("Memory","OK","40%","Fine"),new("Drive space","Review","C: 2%","Free space")]};
+        Check(remote.Export(true).Contains("Remote health check of PC-01") && remote.Export(false).Contains("\"Target\"") &&
+            local.Export(true).Contains("<h1>Local health check</h1>") && !local.Export(false).Contains("Target"),"report names only a remote PC");
+        Check((remote with{Target="<b>"}).Export(true).Contains("&lt;b&gt;"),"remote name encoded in HTML");
+        var window=new HealthWindow(true);
+        window.TargetBox.Text="localhost";
+        window.RunAsync().GetAwaiter().GetResult();
+        Check(window.Summary.Text=="Check the PC name" && window.CheckButton.IsEnabled && !window.Export.IsEnabled,"remote window refuses this PC");
+        window.Display(remote);
+        Check(window.Results.Items.Cast<Finding>().Select(f=>f.Name).SequenceEqual(["Computer","Drive space","Memory"]) && window.TargetPanel.Visibility==Visibility.Visible,"items to review come first");
+        Render(window,785,700,"health-remote");
+        var plain=new HealthWindow();
+        Check(plain.TargetPanel.Visibility==Visibility.Collapsed && plain.RemoteButton.Visibility==Visibility.Visible,"local health window unchanged");
     }
 
     // Uses made-up app folders under the test folder. Real browser, Teams and Windows files are never touched.

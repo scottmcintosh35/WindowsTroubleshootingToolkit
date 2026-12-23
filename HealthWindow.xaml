@@ -10,9 +10,14 @@
     <Border DockPanel.Dock="Right" Background="#123C36" CornerRadius="8" Padding="12,5" VerticalAlignment="Center">
      <TextBlock Text="READ ONLY" Foreground="#8DEAC6" FontWeight="Bold" FontSize="12"/>
     </Border>
-    <TextBlock Text="Local health check" FontSize="25" FontWeight="SemiBold"/>
+    <TextBlock Name="Heading" Text="Local health check" FontSize="25" FontWeight="SemiBold"/>
    </DockPanel>
-   <TextBlock Text="A short sample of this PC. Temporary spikes can be normal." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,16"/>
+   <TextBlock Name="Intro" Text="A short sample of this PC. Temporary spikes can be normal." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,16"/>
+   <DockPanel Name="TargetPanel" Visibility="Collapsed" Margin="0,0,0,12">
+    <Button Name="CheckButton" DockPanel.Dock="Right" Content="Check" Style="{StaticResource Primary}" IsDefault="True" Click="RefreshClick" Margin="8,0,0,0"/>
+    <TextBlock Text="PC name or IPv4" VerticalAlignment="Center" Margin="0,0,12,0"/>
+    <TextBox Name="TargetBox" AutomationProperties.Name="PC name or IPv4 address"/>
+   </DockPanel>
    <Border Background="#19354A" Padding="14,10" CornerRadius="9" Margin="0,0,0,12">
     <StackPanel>
      <TextBlock Name="Summary" Text="Reading local counters…" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap"
@@ -55,7 +60,8 @@
   <DockPanel Grid.Row="2" Margin="0,14,0,0">
    <Button DockPanel.Dock="Right" Content="Close" Click="Dismiss" Margin="8,0,0,0"/>
    <Button DockPanel.Dock="Right" Name="Export" Content="Export report" Style="{StaticResource Primary}" Click="ExportReport" IsEnabled="False"/>
-   <Button Name="Refresh" Content="Check again" Click="RefreshClick" HorizontalAlignment="Left"/>
+   <WrapPanel><Button Name="Refresh" Content="Check again" Click="RefreshClick" Margin="0,0,8,0"/>
+   <Button Name="RemoteButton" Content="Check another PC…" Click="RemoteClick"/></WrapPanel>
   </DockPanel>
  </Grid>
 </Window>

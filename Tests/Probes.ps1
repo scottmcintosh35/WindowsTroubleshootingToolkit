@@ -309,3 +309,83 @@ foreach($case in $cases){
     if($accepted){throw 'Accepted a malformed DNS reply'}
 }
 'PASS malformed, mismatched and looping DNS replies refused'
+
+# A simulated remote PC. No other computer is contacted.
+$library=Get-Content "$source\RemoteHealth.ps1" -Raw
+$tokens=$null;$issues=$null
+$tree=[System.Management.Automation.Language.Parser]::ParseInput($library,[ref]$tokens,[ref]$issues)
+if($issues){throw "RemoteHealth.ps1 failed to parse: $issues"}
+$own=@($tree.FindAll({$args[0] -is [System.Management.Automation.Language.FunctionDefinitionAst]},$true).Name)
+$used=@($tree.FindAll({$args[0] -is [System.Management.Automation.Language.CommandAst]},$true) | ForEach-Object {$_.GetCommandName()} | Where-Object {$_ -and $own -notcontains $_} | Sort-Object -Unique)
+$allowed='ConvertTo-Json','ForEach-Object','Get-CimInstance','Get-Date','Group-Object','Invoke-CimMethod','Measure-Object','New-CimSession','New-CimSessionOption','Remove-CimSession','Select-Object','Sort-Object','Where-Object'
+$extra=@($used | Where-Object {$allowed -notcontains $_})
+$methods=@([regex]::Matches($library,'-MethodName\s+(\S+)') | ForEach-Object {$_.Groups[1].Value} | Sort-Object -Unique)
+if($extra -or ($methods -join ',') -ne 'EnumKey'){throw "Remote check uses something new: $extra $methods"}
+'PASS remote check uses only read commands'
+$library=$library.Replace('exit 1','return').Replace('[Net.Dns]::GetHostAddresses($name)','Resolve-Fake')
+if($library -match 'Net\.Dns'){throw 'Name lookup was not mocked'}
+. ([scriptblock]::Create($library))
+function Resolve-Fake{}
+$ports=@(5985,135);$fail=@{};$used=New-Object Collections.ArrayList;$pcName='PC-01';$sick=$false;$broken=$false
+function Test-RemotePort($name,$port){$ports -contains $port}
+function New-CimSessionOption($Protocol,[switch]$PacketIntegrity,[switch]$PacketPrivacy){if($Protocol){"$Protocol"}elseif($PacketIntegrity -and $PacketPrivacy){'Dcom'}else{throw 'Unprotected session'}}
+function New-CimSession($ComputerName,$SessionOption,$OperationTimeoutSec){
+    if($OperationTimeoutSec -ne 20){throw 'No time limit'}
+    [void]$used.Add($SessionOption)
+    if($fail[$SessionOption]){throw $fail[$SessionOption]}
+    'session'
+}
+function Remove-CimSession{}
+function Invoke-CimMethod($CimSession,$Namespace,$ClassName,$MethodName,$Arguments){
+    if($broken){return [pscustomobject]@{ReturnValue=5}}
+    [pscustomobject]@{ReturnValue=if($sick -and $Arguments.sSubKeyName -match 'RebootRequired'){0}else{2}}
+}
+function Get-CimInstance($ClassName,$Namespace,$CimSession,$Filter){
+    if($CimSession -ne 'session'){throw 'Query left the session'}
+    if($broken -and $ClassName -ne 'Win32_OperatingSystem'){throw 'Provider unavailable'}
+    $now=Get-Date
+    switch($ClassName){
+        Win32_OperatingSystem {[pscustomobject]@{Caption='Windows 11 Pro';BuildNumber='26200';SystemDrive='C:';LocalDateTime=$(if($sick){$now.AddMinutes(-9)}else{$now});LastBootUpTime=$now.AddDays(-3);FreePhysicalMemory=$(if($sick){500}else{5000});TotalVisibleMemorySize=10000}}
+        Win32_ComputerSystem {[pscustomobject]@{Name=$pcName;DNSHostName=$pcName;Manufacturer='Test';Model='One';UserName=''}}
+        Win32_LogicalDisk {[pscustomobject]@{DeviceID='C:';Size=100GB;FreeSpace=$(if($sick){4GB}else{40GB})}}
+        MSFT_PhysicalDisk {[pscustomobject]@{FriendlyName='SSD';HealthStatus=[uint16]$(if($sick){1}else{0})}}
+        Win32_Processor {[pscustomobject]@{LoadPercentage=$(if($sick){97}else{5})}}
+        Win32_Service {
+            [pscustomobject]@{Name='MapsBroker';DisplayName='Maps';State='Stopped';ExitCode=50}
+            [pscustomobject]@{Name='Updater';DisplayName='Updater';State='Stopped';ExitCode=0}
+            if($sick){[pscustomobject]@{Name='Spooler';DisplayName='Print Spooler';State='Stopped';ExitCode=0}}
+        }
+        MSFT_MpComputerStatus {[pscustomobject]@{AMRunningMode='Normal';RealTimeProtectionEnabled=!$sick;AntivirusSignatureAge=1}}
+        Win32_QuickFixEngineering {[pscustomobject]@{InstalledOn=$now.AddDays($(if($sick){-90}else{-9}))}}
+        Win32_NTLogEvent {
+            if(!$sick){return}
+            if($Filter -match "'System'"){
+                [pscustomobject]@{EventCode=41;SourceName='Microsoft-Windows-Kernel-Power'}
+                [pscustomobject]@{EventCode=6008;SourceName='EventLog'}
+                [pscustomobject]@{EventCode=1001;SourceName='Microsoft-Windows-WER-SystemErrorReporting'}
+            }else{1..3 | ForEach-Object {[pscustomobject]@{SourceName='Application Error';InsertionStrings=@('app.exe')}}}
+        }
+        Win32_PnPEntity {if($sick){[pscustomobject]@{Name='Camera';ConfigManagerErrorCode=28}}}
+    }
+}
+$env:WTK_target='PC-01.example.test'
+function Rows{$used.Clear();@(Invoke-RemoteHealth -Json | ForEach-Object {$_ | ConvertFrom-Json})}
+$rows=Rows
+if($rows.Count -ne 15 -or !$rows[-1].Done -or @($rows | Where-Object Status -in 'Review','Unknown').Count -or ($used -join ',') -ne 'Wsman'){throw "Healthy remote PC: $($rows | Out-String)"}
+$sick=$true;$rows=Rows
+$fine=@($rows | Where-Object {$_.Name -and $_.Status -ne 'Review'}).Name -join ','
+if($fine -ne 'Computer,Uptime' -or ($rows | Where-Object Name -eq 'Services').Value -notmatch '^Print Spooler' -or ($rows | Where-Object Name -eq 'Crashes and shutdowns').Value -notmatch 'screens: 1 / unexpected shutdowns: 1'){throw "Unhealthy remote PC: $($rows | Out-String)"}
+$sick=$false
+'PASS remote readings for healthy and unhealthy PCs'
+$broken=$true;$rows=Rows;$broken=$false
+if(@($rows | Where-Object Status -eq 'Unknown').Count -lt 9 -or ($rows | Where-Object Name -eq 'Restart needed').Status -ne 'Unknown' -or !$rows[-1].Done){throw 'Blocked remote readings'}
+$pcName='OTHER';$rows=Rows;$pcName='PC-01'
+if($rows[0].Status -ne 'Review' -or $rows[0].Guidance -notmatch 'OTHER answered'){throw 'Wrong PC not noticed'}
+'PASS blocked readings and a different PC answering'
+$fail['Wsman']='The client cannot connect';$rows=Rows
+if(($used -join ',') -ne 'Wsman,Dcom' -or $rows[0].Guidance -notmatch 'WMI'){throw 'No fallback to WMI'}
+$fail['Dcom']='Access is denied. (0x80070005)'
+if((Rows)[0].Error -notmatch 'WMI: Access denied\. Start the toolkit'){throw 'Access denied text'}
+$ports=@()
+if((Rows)[0].Error -notmatch 'did not answer' -or $used.Count){throw 'No answer text'}
+'PASS remote fallback, access denied and no answer'

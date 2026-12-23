@@ -1630,6 +1630,22 @@
     ]
   },
   {
+    "Category": "Remote Support",
+    "Label": "Remote health check",
+    "Description": "Read drive space, drive health, restart status, services, updates, crashes and more from another PC. Changes nothing on that PC. Requires administrator rights there.",
+    "Command": "toolkit:remote-health {target}",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "4.2",
+    "Parameters": [
+      {
+        "Key": "target",
+        "Label": "Remote PC name or IPv4",
+        "DefaultVal": ""
+      }
+    ]
+  },
+  {
     "Category": "Network Technician",
     "Label": "Packet loss sample",
     "Description": "Send twenty pings to one device. A firewall can block replies. Use Continuous connection monitor for longer tests.",

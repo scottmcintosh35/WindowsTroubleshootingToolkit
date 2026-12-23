@@ -169,11 +169,28 @@ internal static class ToolkitActions
             script=Library("ServiceActions")+"\n"+script;
         if(tool.Command.Split(' ')[0] is "toolkit:dns-query" or "toolkit:dns-trace" or "toolkit:pathping")
             script=Library("NetworkActions")+"\n"+script;
+        if(tool.Command.StartsWith("toolkit:remote-health ",StringComparison.Ordinal))
+            script=Library("RemoteHealth")+"\n"+script;
         return new CommandStep(PowerShell, Arguments(script))
         {
             Fields = fields,
             Summary = string.Join("  |  ", new[] { tool.Command.Split(' ')[0] }.Concat(details))
         };
+    }
+
+    // Starts one embedded library on this PC with its input in the environment.
+    internal static ProcessStartInfo Child(string library,string call,Dictionary<string,string> fields)
+    {
+        var info=new ProcessStartInfo(PowerShell)
+        {
+            UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Environment.SystemDirectory,
+            RedirectStandardOutput=true,RedirectStandardError=true,
+            StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8
+        };
+        foreach(string arg in Arguments(Library(library)+"\n"+call))info.ArgumentList.Add(arg);
+        foreach(var (key,value) in fields)info.Environment["WTK_"+key]=value;
+        PrepareChild(info);
+        return info;
     }
 
     internal static async Task<string[]> DevicesAsync(string key, bool localOnly)

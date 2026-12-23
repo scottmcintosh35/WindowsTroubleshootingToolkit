@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -13,6 +14,9 @@ namespace WindowsTroubleshootingToolkit;
 internal record Finding(string Name,string Status,string Value,string Guidance);
 internal record HealthReport(DateTimeOffset Captured,string WindowsBuild,List<Finding> Checks)
 {
+    // Set only for another PC, so local reports stay free of computer names.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public string? Target { get; init; }
+    private string Heading => Target==null?"Local health check":"Remote health check of "+Target;
     public string Summary => $"{Checks.Count(x=>x.Status=="Review")} to review    /    " +
         $"{Checks.Count(x=>x.Status=="Unknown")} unavailable    /    {Checks.Count} checks";
 
@@ -22,7 +26,7 @@ internal record HealthReport(DateTimeOffset Captured,string WindowsBuild,List<Fi
         static string E(string s)=>WebUtility.HtmlEncode(s);
         var doc=new StringBuilder("""
             <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>Local health check</title>
+            <title>@HEADING@</title>
             <style>
             body{max-width:960px;margin:4% auto;padding:0 4%;font:16px/1.5 'Segoe UI',sans-serif;color:#142438}
             header{color:#15608b;font-weight:600;letter-spacing:.08em}h1{margin:.4em 0}
@@ -30,8 +34,8 @@ internal record HealthReport(DateTimeOffset Captured,string WindowsBuild,List<Fi
             thead{background:#edf5fb}tr{break-inside:avoid}strong{color:#914807}small{display:block;color:#465870;font-size:.93em}
             @media(max-width:620px){th,td{display:block;padding:.3em}thead{display:none}tr{display:block;margin-bottom:1em}}
             </style><body><header>WINDOWS TROUBLESHOOTING TOOLKIT @VERSION@</header>
-            <h1>Local health check</h1>
-            """.Replace("@VERSION@",BuildInfo.Version));
+            <h1>@HEADING@</h1>
+            """.Replace("@VERSION@",BuildInfo.Version).Replace("@HEADING@",E(Heading)));
         doc.Append($"<p>{Captured:u} · Windows {E(WindowsBuild)}</p><h2>{E(Summary)}</h2>")
             .Append("<table><thead><tr><th>Check</th><th>Status</th><th>Reading and next step</th></tr></thead><tbody>");
         foreach(var f in Checks)
