@@ -7,7 +7,7 @@
  <StackPanel Name="Commands">
  <DockPanel><Button Content="Scan for cleanup" DockPanel.Dock="Right" Click="ScanClick" Style="{StaticResource Primary}"/>
  <TextBlock FontSize="23" FontWeight="SemiBold" Text="Cleanup and storage"/></DockPanel>
- <TextBlock Margin="0,6,0,10" Foreground="#C6D6E6" TextWrapping="Wrap" Text="Scan first, then select categories. Only temporary files and thumbnails aged 7+ days and dumps aged 30+ days qualify. Locked files are skipped."/>
+ <TextBlock Margin="0,6,0,10" Foreground="#C6D6E6" TextWrapping="Wrap" Text="Scan first, then select categories. The optional recursive Temp scan includes all file types. Both dates must be at least 7 days old (30 for dumps). Locked files are skipped."/>
  <Border Background="#1C2634" Padding="14,8" CornerRadius="9"><WrapPanel Name="OptionsPanel"/></Border>
  <TextBlock Text="Read-only folder analysis" Margin="0,14,0,7" FontWeight="SemiBold" Foreground="#87D3FF"/>
  <WrapPanel>

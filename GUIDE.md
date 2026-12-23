@@ -61,7 +61,7 @@ A blocked PowerShell host, restricted event log or CIM class, unsupported firmwa
 
 ## 2.1.0 · Cleanup and storage
 
-Open Cleanup and scan first. Select categories for a full preview, then confirm permanent removal. Only top-level .tmp files and thumbnail databases at least seven days old and .dmp files at least 30 days old in the listed Windows locations qualify. No recursive deletion. Links, changed files, active locks and protected locations are skipped. Windows folders require elevation. Free space differences include unrelated disk activity. The console receives the summary when the window closes.
+Open Cleanup and scan first. Select categories for a full preview, then confirm permanent removal. Only top-level .tmp files and thumbnail databases at least seven days old and .dmp files at least 30 days old in the listed Windows locations qualify. The separate unchecked User Temp option includes files of any type in subfolders when both timestamps are at least seven days old. Directories are never removed. Links, changed files, active locks and protected locations are skipped. Windows folders require elevation. Free space differences include unrelated disk activity. The console receives the summary when the window closes.
 
 Use the Windows buttons for the Recycle Bin (review and empty there), Storage Sense, Optimize Drives and Windows Update Cleanup. For Delivery Optimization choose Storage → Temporary files → Delivery Optimization Files. Availability depends on Windows. Physical disk health remains under Disk & Power.
 

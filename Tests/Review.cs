@@ -333,6 +333,39 @@ public partial class MainWindow
                 Check(Health.Evaluate(fake,60,30L<<30,flag,DateTimeOffset.UtcNow).Checks[1].Status==
                     (reason=="pending file changes"?"Info":"Review"),"restart "+reason);
             }
+            string linkedRoot=Path.GetFullPath("fixtures");
+            var redirect=Path.Combine(linkedRoot,"redirect");
+            bool junction=Directory.Exists(redirect);
+            if(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true")
+                Check(junction,"hosted runner created real junction");
+            if(junction){
+                Check(File.GetAttributes(redirect).HasFlag(FileAttributes.ReparsePoint),"fixture is a real reparse point");
+                var linkedArea=new Area("Junction",linkedRoot,"*",0,Recursive:true);
+                string linkedFile=Path.Combine(linkedRoot,"redirect","keep.bin");
+                var original=Cleaner.Scan(linkedArea with{Folder=Path.GetFullPath("target")},default).Single();
+                Check(Cleaner.Scan(linkedArea,default).Count==0 &&
+                    !Cleaner.Remove(original with{Area=linkedArea,Path=linkedFile}) && File.Exists(linkedFile),"junction parent refused");
+            }
+            var nested=Directory.CreateDirectory(Path.Combine(sandbox,"nested")).FullName;
+            // Validate both a linked parent and a linked ancestor even on restricted Windows accounts.
+            var deep=Directory.CreateDirectory(Path.Combine(nested,"deep"));
+            Check(Cleaner.PlainAncestors(deep,d=>d.Attributes),"plain fixture ancestors accepted");
+            foreach(string blocked in new[]{deep.FullName,nested,sandbox})
+                Check(!Cleaner.PlainAncestors(deep,d=>d.FullName==blocked
+                    ? d.Attributes|FileAttributes.ReparsePoint : d.Attributes),"mock reparse ancestor rejected");
+            var archive=Path.Combine(nested,"old.bin");
+            File.WriteAllText(archive,"fixture");
+            var recursive=area with{Pattern="*",Days=7,Recursive=true};
+            var aged=DateTime.UtcNow.AddDays(-9);
+            File.SetLastWriteTimeUtc(archive,aged);
+            Check(Cleaner.Scan(recursive,default).Count==0,"new creation protected");
+            File.SetCreationTimeUtc(archive,aged);
+            var oldFile=Cleaner.Scan(recursive,default).Single();
+            Check(!Cleaner.Remove(oldFile with{Area=recursive with{Folder=Path.Combine(sandbox,"other")}}),"outside root refused");
+            File.SetLastWriteTimeUtc(archive,DateTime.UtcNow);
+            Check(!Cleaner.Remove(oldFile),"recursive cleanup rechecks age");
+            File.SetLastWriteTimeUtc(archive,aged);
+            Check(Cleaner.Remove(Cleaner.Scan(recursive,default).Single()) && Directory.Exists(nested),"recursive fixture only");
             return 0;
         }
         catch(Exception ex){Console.Error.WriteLine(ex);return 1;}

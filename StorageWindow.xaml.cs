@@ -15,7 +15,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace WindowsTroubleshootingToolkit;
 
-internal record Area(string Label,string Folder,string Pattern,int Days,bool Admin=false);
+internal record Area(string Label,string Folder,string Pattern,int Days,bool Admin=false,bool Recursive=false);
 internal record Candidate(Area Area,string Path,long Bytes,DateTime Written,ulong Id);
 internal static class Cleaner
 {
@@ -37,15 +37,24 @@ internal static class Cleaner
     public static bool Local(string path)
     {
         if (!Path.IsPathFullyQualified(path) || path.StartsWith('\\') || new DriveInfo(Path.GetPathRoot(path)!).DriveType!=DriveType.Fixed) return false;
-        for (DirectoryInfo? d=new(path);d!=null;d=d.Parent)
-            if(!d.Exists || d.Attributes.HasFlag(FileAttributes.ReparsePoint))return false;
+        return PlainAncestors(new DirectoryInfo(path),static folder=>folder.Attributes);
+    }
+
+    internal static bool PlainAncestors(DirectoryInfo? folder,Func<DirectoryInfo,FileAttributes> attributes)
+    {
+        for(var d=folder;d!=null;d=d.Parent)
+            if(!d.Exists || attributes(d).HasFlag(FileAttributes.ReparsePoint))return false;
         return true;
     }
 
     // Match the actual handle path and identity before marking that same exclusive handle for deletion.
     private static Candidate? Inspect(Area area,string path,Candidate? approved=null)
     {
-        if(!string.Equals(Path.GetDirectoryName(path),area.Folder,StringComparison.OrdinalIgnoreCase) ||
+        string? parent=Path.GetDirectoryName(path);
+        if(parent==null || !Local(parent))return null;
+        string relative=Path.GetRelativePath(area.Folder,path);
+        if(Path.IsPathRooted(relative) || relative.StartsWith(@"..\",StringComparison.Ordinal) ||
+            (!area.Recursive && !string.Equals(parent,area.Folder,StringComparison.OrdinalIgnoreCase)) ||
             !System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(area.Pattern,Path.GetFileName(path),true))return null;
         using var h=CreateFileW(path,approved==null?0x80u:0x10080u,0,IntPtr.Zero,3,0x00200000,IntPtr.Zero);
         if(h.IsInvalid || !GetFileInformationByHandle(h,out var i) || i.Links!=1 ||
@@ -60,14 +69,18 @@ internal static class Cleaner
         var found=new Candidate(area,path,((long)i.High<<32)|i.Low,stamp,((ulong)i.IndexHigh<<32)|i.IndexLow);
         if(approved==null)return found;
         int delete=1;
-        return approved==found && SetFileInformationByHandle(h,4,ref delete,4)?found:null;
+        return approved==found && Local(parent) && SetFileInformationByHandle(h,4,ref delete,4)?found:null;
     }
 
     public static List<Candidate> Scan(Area area,CancellationToken token)
     {
         List<Candidate> list=[];
         if(!Local(area.Folder))throw new IOException("Missing or redirected folder");
-        foreach(string path in Directory.EnumerateFiles(area.Folder,area.Pattern))
+        var options=new EnumerationOptions {
+            RecurseSubdirectories=area.Recursive,IgnoreInaccessible=true,
+            AttributesToSkip=FileAttributes.ReparsePoint|FileAttributes.System|FileAttributes.Offline
+        };
+        foreach(string path in Directory.EnumerateFiles(area.Folder,area.Pattern,options))
         {
             token.ThrowIfCancellationRequested();
             if(Inspect(area,path) is Candidate c)list.Add(c);
@@ -160,12 +173,13 @@ public partial class StorageWindow : Window
         var win=Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         foreach(var area in new Area[]{
             new("User temporary files",Path.Combine(user,"Temp"),"*.tmp",7),
+            new("User Temp including subfolders (all types, 7+ days)",Path.Combine(user,"Temp"),"*",7,Recursive:true),
             new("Windows temporary files",Path.Combine(win,"Temp"),"*.tmp",7,true),
             new("Thumbnail cache",Path.Combine(user,@"Microsoft\Windows\Explorer"),"thumbcache_*.db",7),
             new("Application crash dumps",Path.Combine(user,"CrashDumps"),"*.dmp",30),
             new("Windows minidumps",Path.Combine(win,"Minidump"),"*.dmp",30,true)})
         {
-            var box=new CheckBox {Content=area.Label+(area.Admin?" • Admin":""),Foreground=Foreground,
+            var box=new CheckBox {IsChecked=false,Content=area.Label+(area.Admin?" • Admin":""),Foreground=Foreground,
                 IsEnabled=admin||!area.Admin,ToolTip=$"{area.Folder} • {area.Pattern} • {area.Days}+ days",
                 Margin=new Thickness(0,6,20,6)};
             box.Click+=(_,_)=>Preview();
@@ -176,7 +190,7 @@ public partial class StorageWindow : Window
     }
 
     private Candidate[] Selected()=>_areas.Where(a=>a.Key.IsChecked==true && _scan.ContainsKey(a.Value))
-        .SelectMany(a=>_scan[a.Value]).ToArray();
+        .SelectMany(a=>_scan[a.Value]).DistinctBy(x=>x.Path,StringComparer.OrdinalIgnoreCase).ToArray();
     private void Preview()
     {
         var files=Selected();
@@ -217,7 +231,7 @@ public partial class StorageWindow : Window
                 }
                 catch(Exception ex) when(ex is not OperationCanceledException){box.Content=area.Label+" • unavailable";}
             }
-            Summary.Text=$"Eligible • {Cleaner.Size(_scan.Values.SelectMany(x=>x).Sum(x=>x.Bytes))}. Select categories to review.";
+            Summary.Text=$"Eligible • {Cleaner.Size(_scan.Values.SelectMany(x=>x).DistinctBy(x=>x.Path,StringComparer.OrdinalIgnoreCase).Sum(x=>x.Bytes))}. Select categories to review.";
         });
     }
     private async void CleanClick(object sender,RoutedEventArgs e)
