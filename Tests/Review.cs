@@ -287,6 +287,32 @@ public partial class MainWindow
                 Check(SupportBundle.Load(jsonPath).Checks.SequenceEqual(example.Checks),"snapshot roundtrip");
             }finally{File.Delete(jsonPath);}
             Check(Environment.Version.Major>=10,".NET 10 runtime");
+            foreach(var phase in new[]{"baseline","step","failed stop","final"})
+            {
+                int reads=0,runs=0,closed=0;
+                void StopAt(string at){
+                    if(at!=phase)return;
+                    w._closeAfterStop=true;
+                    w.StopAsync().GetAwaiter().GetResult();
+                }
+                w.ProfileCore(safe,false,()=>{
+                    StopAt(++reads==1?"baseline":"final");
+                    return System.Threading.Tasks.Task.FromResult(snap);
+                },()=>{
+                    w.SetRunning(true);runs++;StopAt("step");
+                    if(phase=="failed stop"){
+                        StopAt(phase);
+                        w.StopFailed(new InvalidOperationException("fixture"));
+                        Check(w._stopRequested && w._closeAfterStop,"failed stop keeps exit intent");
+                    }
+                    w.SetRunning(false);
+                    w._last="Exit 0";
+                    return System.Threading.Tasks.Task.CompletedTask;
+                },()=>{
+                    if(!w._batch && !w._running && !w._closeAfterStop)closed++;
+                }).GetAwaiter().GetResult();
+                Check(closed==1 && runs==(phase=="baseline"?0:phase=="final"?2:1),"profile close during "+phase);
+            }
             return 0;
         }
         catch(Exception ex){Console.Error.WriteLine(ex);return 1;}

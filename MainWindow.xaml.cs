@@ -801,7 +801,7 @@ public partial class MainWindow : Window
         finally
         {
             SetRunning(false);
-            if (_closeAfterStop) Close();
+            if (_closeAfterStop && !_batch) FinishClose(Close);
             else if (tool.Inputs.Count == 0 || !Cards.Items.Contains(tool)) HideFields();
         }
     }
@@ -960,24 +960,35 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            Append("Could not stop the whole process tree: " + ex.Message);
-            _stopRequested = _closeAfterStop = false;
-            _killTask = null;
-            StopButton.IsEnabled = true;
-            SetStatus("Stop failed", "#FFA6AD");
+            StopFailed(ex);
         }
+    }
+
+    private void StopFailed(Exception ex)
+    {
+        // A failed kill must not authorize the next command. Wait for natural
+        // completion or let the user retry Stop, then honor a confirmed exit.
+        Append("Could not stop the whole process tree: " + ex.Message);
+        _killTask=null;
+        StopButton.IsEnabled=true;
+        SetStatus("Stop failed - waiting for command to end", "#FFA6AD");
+    }
+
+    private void FinishClose(Action close)
+    {
+        _closeAfterStop=false;
+        close();
     }
 
     private async void OnClosingRequested(object? sender, CancelEventArgs e)
     {
-        if (_batch && !_running){e.Cancel=true;return;}
-        if (!_running) return;
+        if (!_running && !_batch) return;
         e.Cancel = true;
         if (_closeAfterStop) return;
         if (MessageBox.Show(this, "A command is still running. Stopping a repair can leave it incomplete.\n\nStop the process tree and exit?",
             Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         _closeAfterStop = true;
-        if (!_running) { await Dispatcher.InvokeAsync(Close); return; }
+        if (!_running && !_batch) { await Dispatcher.InvokeAsync(()=>FinishClose(Close)); return; }
         await StopAsync();
     }
 

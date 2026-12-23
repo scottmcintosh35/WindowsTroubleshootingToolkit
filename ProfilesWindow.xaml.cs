@@ -38,6 +38,12 @@ public partial class MainWindow
         if(!preview && MessageBox.Show(this,"Run these local steps in order?\n\n"+string.Join("\n",jobs.Select(t=>t.Label))+
             "\n\nYou will be prompted separately for changes. A cancellation or nonzero exit stops the sequence.",
             "Review profile",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        await ProfileCore(jobs,preview,()=>Task.Run(()=>Health.CaptureAsync(default)),RunSelectedAsync,Close);
+    }
+
+    private async Task ProfileCore(IReadOnlyList<Tool> jobs,bool preview,Func<Task<HealthReport>> capture,Func<Task> run,Action finish)
+    {
+        _stopRequested=false;
         _batch=true;
         HideFields();
         PreviewOnly.IsEnabled=ModeButton.IsEnabled=false;
@@ -48,23 +54,24 @@ public partial class MainWindow
             {
                 SetRunning(true);StopButton.IsEnabled=false;
                 SetStatus("Reading baseline", "#87D3FF");
-                var before=await Task.Run(()=>Health.CaptureAsync(default));
+                var before=await capture();
                 log.AppendLine("BEFORE").AppendLine(Ticket(before,"",false)).AppendLine("STEPS");
                 SetRunning(false);
             }
             foreach(var t in jobs)
             {
+                if(_closeAfterStop || _stopRequested)return;
                 _selected=t;
-                await RunSelectedAsync();
+                await run();
                 log.AppendLine($"{t.Label}   /   {_last}");
-                if(_closeAfterStop || !IsVisible && !preview)return;
+                if(_closeAfterStop)return;
                 if(!preview && _last!="Exit 0")break;
             }
             if(!preview)
             {
                 SetRunning(true);StopButton.IsEnabled=false;
                 SetStatus("Reading results","#87D3FF");
-                var after=await Task.Run(()=>Health.CaptureAsync(default));
+                var after=await capture();
                 log.AppendLine().AppendLine("AFTER").AppendLine(Ticket(after,"",false));
                 _comparison=log.ToString();
                 Append(_comparison);
@@ -77,6 +84,7 @@ public partial class MainWindow
             HideFields();SetRunning(false);
             _batch=false;
             PreviewOnly.IsEnabled=ModeButton.IsEnabled=true;
+            if(_closeAfterStop)FinishClose(finish);
         }
     }
 }
