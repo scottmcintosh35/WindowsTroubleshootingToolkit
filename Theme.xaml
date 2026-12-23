@@ -95,7 +95,7 @@
                                 <Setter TargetName="Frame" Property="BorderBrush" Value="#6685A3"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Frame" Property="BorderBrush" Value="#D3EFFF"/>
+                                <Setter TargetName="Frame" Property="BorderBrush" Value="#FFE08C"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Frame" Property="Opacity" Value=".76"/>
@@ -135,7 +135,7 @@
                                 <Setter Property="Foreground" Value="{StaticResource Blue}"/>
                             </Trigger>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource Blue}"/>
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="#FFE08C"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

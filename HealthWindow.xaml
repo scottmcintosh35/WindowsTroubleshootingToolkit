@@ -1,0 +1,61 @@
+<Window x:Class="WindowsTroubleshootingToolkit.HealthWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Health check" Icon="Toolkit.ico" Width="810" Height="745" MinWidth="540" MinHeight="430"
+ WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="14" Background="#10151D" Foreground="#F3F6FA">
+ <Window.Resources><ResourceDictionary Source="Theme.xaml"/></Window.Resources>
+ <Grid Margin="24,20">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <StackPanel>
+   <DockPanel>
+    <Border DockPanel.Dock="Right" Background="#123C36" CornerRadius="8" Padding="12,5" VerticalAlignment="Center">
+     <TextBlock Text="READ ONLY" Foreground="#8DEAC6" FontWeight="Bold" FontSize="12"/>
+    </Border>
+    <TextBlock Text="Local health check" FontSize="25" FontWeight="SemiBold"/>
+   </DockPanel>
+   <TextBlock Text="A short sample of this PC. Temporary spikes can be normal." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,16"/>
+   <Border Background="#19354A" Padding="14,10" CornerRadius="9" Margin="0,0,0,12">
+    <StackPanel>
+     <TextBlock Name="Summary" Text="Reading local counters…" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap"
+                Foreground="#AFE2FF" AutomationProperties.LiveSetting="Polite"/>
+     <TextBlock Name="Stamp" TextWrapping="Wrap" Margin="0,3,0,0" Foreground="#C6D6E6"/>
+    </StackPanel>
+   </Border>
+  </StackPanel>
+  <ScrollViewer Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                Focusable="True" AutomationProperties.Name="Health readings and next steps">
+   <ItemsControl Name="Results">
+    <ItemsControl.ItemTemplate>
+     <DataTemplate>
+      <Border Background="{StaticResource Surface}" CornerRadius="9" Padding="14,11" Margin="0,0,4,7">
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="145"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <StackPanel>
+         <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"/>
+         <TextBlock Text="{Binding Status}" FontWeight="SemiBold" Margin="0,4,0,0">
+          <TextBlock.Style><Style TargetType="TextBlock">
+           <Setter Property="Foreground" Value="#87D3FF"/>
+           <Style.Triggers>
+            <DataTrigger Binding="{Binding Status}" Value="OK"><Setter Property="Foreground" Value="#7FE2BB"/></DataTrigger>
+            <DataTrigger Binding="{Binding Status}" Value="Review"><Setter Property="Foreground" Value="#FFCE84"/></DataTrigger>
+            <DataTrigger Binding="{Binding Status}" Value="Unknown"><Setter Property="Foreground" Value="#F6B9C6"/></DataTrigger>
+           </Style.Triggers>
+          </Style></TextBlock.Style>
+         </TextBlock>
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+         <TextBlock Text="{Binding Value}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+         <TextBlock Text="{Binding Guidance}" TextWrapping="Wrap" Foreground="#C3D0DF" Margin="0,4,0,0"/>
+        </StackPanel>
+       </Grid>
+      </Border>
+     </DataTemplate>
+    </ItemsControl.ItemTemplate>
+   </ItemsControl>
+  </ScrollViewer>
+  <DockPanel Grid.Row="2" Margin="0,14,0,0">
+   <Button DockPanel.Dock="Right" Content="Close" Click="Dismiss" Margin="8,0,0,0"/>
+   <Button DockPanel.Dock="Right" Name="Export" Content="Export report" Style="{StaticResource Primary}" Click="ExportReport" IsEnabled="False"/>
+   <Button Name="Refresh" Content="Check again" Click="RefreshClick" HorizontalAlignment="Left"/>
+  </DockPanel>
+ </Grid>
+</Window>

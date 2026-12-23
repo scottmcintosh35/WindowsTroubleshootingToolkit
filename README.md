@@ -1,60 +1,31 @@
-<p align="center">
-  <img src="./toolkit-icon.png" width="100" alt="Blue toolbox with a diagnostic pulse">
-</p>
+<p align="center"><img src="./toolkit-icon.png" width="96" alt="Windows Troubleshooting Toolkit"></p>
 
-<h1 align="center">Windows Troubleshooting Toolkit</h1>
+# Windows Troubleshooting Toolkit 3.0.0
 
-<p align="center">105 tools &nbsp; · &nbsp; 13 categories &nbsp; · &nbsp; Windows x64 &nbsp; · &nbsp; .NET 8 WPF</p>
+162 tools across 18 categories for Windows x64. Built with .NET 8 and WPF.
 
-<p align="center">
-  <strong><a href="https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v1.5.0/WindowsTroubleshootingToolkit-1.5.exe">Download EXE v1.5.0</a></strong> (requires .NET 8 Desktop Runtime x64)<br>
-  <strong><a href="https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v1.5.0/WindowsTroubleshootingToolkit-1.5-Portable-x64.zip">Download portable v1.5.0 for Windows x64</a></strong>
-  &nbsp; · &nbsp; <a href="https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/tag/v1.5.0">Release notes &amp; checksums</a>
-  &nbsp; · &nbsp; <a href="./GUIDE.md">User guide</a>
-</p>
+[Download portable x64](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v3.0.0/WindowsTroubleshootingToolkit-3.0.0-Portable-x64.zip) · [Download x64 EXE](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v3.0.0/WindowsTroubleshootingToolkit-3.0.0-x64.exe) · [Releases](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases) · [User guide and build instructions](./GUIDE.md)
 
-Find a Windows troubleshooting tool by name, description or command. Select a card to run it, open a Windows console or fill in just the fields it needs. Follow the output as it arrives and copy it into a support ticket.
+![Toolkit home with sidebar, preview mode and resizable console](./home.png)
 
-![Tool search, category navigation and the resizable output console](./main.png)
+## Get started
 
-## Run the portable edition
+Extract the portable ZIP to a new folder and launch WindowsTroubleshootingToolkit.exe. The standalone EXE requires the x64 .NET 8 Desktop Runtime. Back up your customized tools.json and place a copy next to the executable before starting. Only use catalogs from a trusted source.
 
-1. Download the **portable x64 ZIP** above. It includes the .NET runtime.
-2. Right-click the ZIP, select **Extract All**, and choose a new folder. Keep the extracted files together.
-3. Open **WindowsTroubleshootingToolkit.exe**. Start with standard access. Use **Restart as Admin** when a trusted tool marked **ADMIN** requires it.
+Start with **Health check** for a read-only local snapshot. Use **Preview mode** to inspect catalog commands before running them. Choose **Standard** to simplify the view. Windows still controls permissions.
 
-Try **Ping a device** with the default loopback address, or press **Ctrl+D** for local system information. Drag the divider above the console to resize it. Double-click the divider to reset it.
+## Cleanup and storage
 
-## System dashboard
+Scan eligible temporary files, cached thumbnails and crash dumps. Review the list before confirming permanent removal. Folder analysis and duplicate matching are read-only.
 
-Watch processor use, memory, disk activity and uptime while a command runs. Search the hardware, network and software lists, copy individual values, or export a complete HTML or CSV report. Press **F5** to refresh the inventory.
+![Cleanup and storage controls](./cleanup.png)
 
-![System dashboard showing usage charts and sample PC inventory](./dash.png)
+## Maintenance profiles
 
-*The screenshot uses sample data. Available readings depend on Windows permissions and hardware support.*
+Save selected local steps in order. Review each change and compare health readings before and after the run. The sequence stops on cancellation or a nonzero exit code.
 
-## Support tools
+![Profile editor](./profiles.png)
 
-| Printer troubleshooting | Remote support |
-| --- | --- |
-| [![Printer diagnostics and queue tools](./printers.png)](./printers.png) | [![Remote support tools for a selected PC](./remote.png)](./remote.png) |
-| Check connectivity, print a test page, manage the queue or open classic Devices and Printers. | Open Remote Desktop or Quick Assist and inspect a selected PC with Windows management consoles. |
+## Privacy
 
-The catalog also covers networking, storage, power, Windows repair, certificates, Group Policy and domain diagnostics. Some consoles require optional Windows features or RSAT.
-
-## Before running repairs
-
-- Use remote tools only on computers you are authorized to manage. Check the target and command before confirming a change. **Stop Process** cannot undo completed actions.
-- The app reads [tools.json](./tools.json) beside the executable. Treat it like executable code. Only elevate a trusted copy in a protected folder.
-- Review reports before sharing. They can include account names, service tags, network addresses and installed software.
-
-## Build from source
-
-Install the [Windows x64 .NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). From the repository root in PowerShell, run
-
-```powershell
-dotnet build -c Release
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o .\bin\portable-x64
-```
-
-See the [user and deployment guide](./GUIDE.md) for catalog customization, command validation, upgrade behavior and deployment options.
+Command history and automatic GitHub update checks are opt-in. Reports and console output can contain identifiers. Review details before sharing. See the [guide](./GUIDE.md) for settings, supported tools and limitations.

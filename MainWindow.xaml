@@ -1,7 +1,7 @@
 <Window x:Class="WindowsTroubleshootingToolkit.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Windows Troubleshooting Toolkit" Icon="Toolkit.ico" Width="1160" Height="840"
+        Title="Windows Troubleshooting Toolkit 3.0" Icon="Toolkit.ico" Width="1250" Height="870"
         MinWidth="790" MinHeight="630" WindowStartupLocation="CenterScreen"
         Background="#101319" Foreground="#F3F6FA" FontFamily="Segoe UI"
         FontSize="14" UseLayoutRounding="True" SnapsToDevicePixels="True">
@@ -11,27 +11,28 @@
                 <ResourceDictionary Source="Theme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         <DataTemplate x:Key="ToolCard">
-            <Button Margin="0,0,12,12" Padding="16,13" MinHeight="132"
+            <Grid Margin="0,0,12,12" Width="{Binding CardWidth, RelativeSource={RelativeSource AncestorType=Window}}">
+            <Button Padding="16,13" MinHeight="132"
                     Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}"
                     HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
-                    AutomationProperties.Name="{Binding Label}" ToolTip="{Binding Command}"
-                    Width="{Binding CardWidth, RelativeSource={RelativeSource AncestorType=Window}}">
+                    AutomationProperties.Name="{Binding AccessibleLabel}" ToolTip="{Binding Command}"
+                    AutomationProperties.HelpText="{Binding Description}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <DockPanel>
+                    <DockPanel Margin="0,0,34,0">
                         <Border DockPanel.Dock="Right" CornerRadius="5" Padding="7,3" Margin="6,0,0,0"
                                 VerticalAlignment="Top" Background="#403321"
                                 Visibility="{Binding NeedsAdmin, Converter={StaticResource VisibleIf}}">
-                            <TextBlock Text="ADMIN" Foreground="#FFCF87" FontSize="10" FontWeight="Bold"/>
+                            <TextBlock Text="ADMIN" Foreground="#FFCF87" FontSize="11" FontWeight="Bold"/>
                         </Border>
                         <TextBlock Text="{Binding Label}" FontSize="16" TextWrapping="Wrap"/>
                     </DockPanel>
                     <TextBlock Grid.Row="1" Margin="0,6,0,12" Text="{Binding Description}" TextWrapping="Wrap"
-                               FontSize="13" LineHeight="18" FontWeight="Normal" Foreground="{StaticResource Muted}"/>
+                               FontSize="14" LineHeight="20" FontWeight="Normal" Foreground="{StaticResource Muted}"/>
                     <DockPanel Grid.Row="2">
                         <TextBlock DockPanel.Dock="Right" Text="&#xE72A;" FontFamily="Segoe MDL2 Assets"
                                    VerticalAlignment="Center" Foreground="{StaticResource Blue}"/>
@@ -39,11 +40,29 @@
                     </DockPanel>
                 </Grid>
             </Button>
+            <Button Click="FavoriteClick" AutomationProperties.Name="{Binding FavoriteAction}" ToolTip="{Binding FavoriteAction}"
+                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,7,0" Width="32" Height="32"
+                    Padding="0" FontSize="19" Foreground="#FFDC85" Background="Transparent" BorderThickness="1"
+                    Content="{Binding Star}"/>
+            </Grid>
         </DataTemplate>
         </ResourceDictionary>
     </Window.Resources>
 
-    <Grid Margin="24,18,24,18">
+    <Grid x:Name="FrameGrid">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+    <Border Name="Side" Width="186" Background="#151D28" Padding="12,18,10,10" BorderThickness="0,0,1,0" BorderBrush="#303C4D">
+      <DockPanel>
+       <StackPanel DockPanel.Dock="Top" Margin="9,0,0,16">
+        <TextBlock Text="WORKSPACE" Foreground="#8FD8FE" FontWeight="Bold" FontSize="12"/>
+        <TextBlock Name="Brand" Text="Toolkit 3.0" TextTrimming="CharacterEllipsis" FontSize="18" FontWeight="SemiBold" Margin="0,4,0,0"/>
+       </StackPanel>
+       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Name="Nav"/>
+       </ScrollViewer>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Column="1" Margin="20,16,20,16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -59,26 +78,32 @@
                     Background="#24303F" VerticalAlignment="Center">
                 <TextBlock x:Name="RoleText" Foreground="#C8D6E9" FontWeight="SemiBold" FontSize="12"/>
             </Border>
+            <Button DockPanel.Dock="Left" Name="NavToggle" ToolTip="Toggle navigation" AutomationProperties.Name="Toggle navigation" Content="&#xE700;" FontFamily="Segoe MDL2 Assets" Margin="0,0,12,0" Padding="10,8" VerticalAlignment="Center" Click="ToggleNav"/>
             <Image x:Name="HeaderIcon" DockPanel.Dock="Left" Width="44" Height="44" Margin="0,0,12,0"
                    Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
-            <TextBlock Text="Windows Troubleshooting Toolkit" FontSize="23" FontWeight="SemiBold"
+            <TextBlock x:Name="AppName" Text="Windows Troubleshooting Toolkit" FontSize="20" FontWeight="SemiBold"
                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
         <DockPanel Grid.Row="1" Margin="0,0,0,12">
-            <Button x:Name="DashboardButton" DockPanel.Dock="Right" Margin="12,0,0,0" Style="{StaticResource Primary}"
+            <Button x:Name="SettingsButton" DockPanel.Dock="Right" Margin="8,0,0,0" Content="Settings" Padding="11,7" AutomationProperties.Name="Settings and history" Click="ShowSettings" ToolTip="Settings and command history (Ctrl+,)"/>
+            <Button x:Name="DashboardButton" DockPanel.Dock="Right" Margin="8,0,0,0" Padding="11,7" AutomationProperties.Name="Dashboard"
                     Click="OpenDashboard" ToolTip="Live system dashboard and hardware inventory (Ctrl+D)">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE9D9;" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBlock Text="Dashboard"/>
                 </StackPanel>
             </Button>
-            <Button x:Name="ReloadButton" DockPanel.Dock="Right" Margin="12,0,0,0" Content="Reload tools"
+            <Button DockPanel.Dock="Right" Content="Cleanup" x:Name="CleanupButton" Click="OpenStorage" Padding="10,7" Margin="8,0,0,0"/>
+            <Button x:Name="HealthButton" DockPanel.Dock="Right" Margin="8,0,0,0" Padding="12,7"
+                    Style="{StaticResource Primary}" Click="ShowHealth" Content="Health check"
+                    ToolTip="Check this PC without making changes (Ctrl+H)" AutomationProperties.AcceleratorKey="Ctrl+H"/>
+            <Button x:Name="ReloadButton" DockPanel.Dock="Right" Margin="12,0,0,0" Content="Reload" Padding="11,7" AutomationProperties.Name="Reload tools"
                     ToolTip="Read tools.json again"/>
             <Grid>
                 <TextBox x:Name="Search" Height="40" Padding="36,7,38,7" AutomationProperties.Name="Search tools"/>
                 <TextBlock Margin="13,0" VerticalAlignment="Center" FontFamily="Segoe MDL2 Assets"
                            Text="&#xE721;" Foreground="{StaticResource Muted}" IsHitTestVisible="False"/>
-                <TextBlock x:Name="SearchHint" Text="Search by name, description or command" Foreground="{StaticResource Muted}"
+                <TextBlock x:Name="SearchHint" Text="Search tools" Foreground="{StaticResource Muted}"
                            VerticalAlignment="Center" Margin="38,0,0,0" IsHitTestVisible="False"/>
                 <Button x:Name="ClearSearch" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0"
                         Padding="8,3" Content="&#xE711;" FontSize="12" FontFamily="Segoe MDL2 Assets"
@@ -86,9 +111,27 @@
             </Grid>
         </DockPanel>
         <DockPanel Grid.Row="2" Margin="0,0,0,10">
-            <TextBlock x:Name="ResultCount" DockPanel.Dock="Right" Foreground="{StaticResource Muted}"
+            <TextBlock x:Name="ResultCount" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" DockPanel.Dock="Right" Foreground="{StaticResource Muted}"
                        VerticalAlignment="Center" FontSize="13" Margin="6,0,0,4"/>
-            <ScrollViewer MaxHeight="112" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel DockPanel.Dock="Top" Margin="0,1,0,8">
+              <DockPanel>
+               <CheckBox Name="PreviewOnly" Content="Preview mode" DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#FFDB90" ToolTip="Display catalog commands instead of launching them"/>
+               <Button Name="ModeButton" Content="Technician" DockPanel.Dock="Right" Click="ToggleMode" Padding="10,4" Margin="8,0,14,0" FontSize="13" ToolTip="Switch between Standard and Technician views"/>
+               <Button DockPanel.Dock="Right" Name="Browse" Content="Categories" Click="ToggleFilters" Padding="10,4" FontSize="13"/>
+               <TextBlock Name="SectionTitle" Text="Home" FontSize="19" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+              </DockPanel>
+              <Border Name="HomeStrip" Margin="0,10,0,0" CornerRadius="10" Background="#162D3D" Padding="14,11">
+               <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Copy for ticket" Click="CopyTicket" Padding="10,6" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Content="Profiles" Click="ProfilesClick" Padding="10,6" VerticalAlignment="Center"/>
+                <StackPanel VerticalAlignment="Center">
+                 <TextBlock Name="Machine" FontSize="15" Foreground="#AEE4FF" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                 <TextBlock Name="MachineInfo" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" Foreground="#CBD9E5" FontSize="13"/>
+                </StackPanel>
+               </DockPanel>
+              </Border>
+            </StackPanel>
+            <ScrollViewer Name="CategoryDrawer" Visibility="Collapsed" MaxHeight="90" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <WrapPanel x:Name="Categories"/>
             </ScrollViewer>
         </DockPanel>
@@ -155,14 +198,15 @@
                 <Border DockPanel.Dock="Top" CornerRadius="10,10,0,0" Background="#191F29" Padding="14,10">
                     <DockPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                            <Button Content="Save text" Click="SaveText" Margin="0,0,8,0" Padding="10,6" FontSize="13"/>
                             <Button x:Name="StopButton" Content="Stop Process" FontSize="13" Padding="12,6"
                                     Foreground="#FFB7BC" Background="#382329" BorderBrush="#673842" IsEnabled="False"/>
-                            <Button x:Name="ClearButton" Content="Clear Output" FontSize="13" Padding="12,6" Margin="8,0"/>
-                            <Button x:Name="CopyButton" Content="Copy Output" FontSize="13" Padding="12,6"/>
+                            <Button x:Name="ClearButton" Content="Clear" AutomationProperties.Name="Clear console output" FontSize="13" Padding="12,6" Margin="8,0"/>
+                            <Button x:Name="CopyButton" Content="Copy" ToolTip="Copy selection or all output" FontSize="13" Padding="12,6"/>
                         </StackPanel>
                         <TextBlock DockPanel.Dock="Left" Text="Console" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
                         <Ellipse x:Name="StatusDot" DockPanel.Dock="Left" Fill="#6DE4B0" Width="7" Height="7" Margin="15,0,7,0"/>
-                        <TextBlock x:Name="StatusText" Text="Ready" Foreground="{StaticResource Muted}" FontSize="13"
+                        <TextBlock x:Name="StatusText" AutomationProperties.LiveSetting="Polite" Text="Ready" Foreground="{StaticResource Muted}" FontSize="13"
                                    VerticalAlignment="Center" Margin="0,0,6,0" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
                 </Border>
@@ -173,5 +217,6 @@
                          AutomationProperties.Name="Command output"/>
             </DockPanel>
         </Border>
+    </Grid>
     </Grid>
 </Window>

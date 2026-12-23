@@ -110,7 +110,7 @@ public partial class Dashboard : Window
         DiskNumber.Text = Reading.Percent(reading.Disk);
         DiskInfo.Text = first ? "Sampling…" : reading.Disk == null ? "Counter unavailable" : "All physical disks";
         UpNumber.Text = reading.Elapsed;
-        SampleTime.Text = $"Live   ·   2 s intervals   ·   {_sampleTime:T}";
+        SampleTime.Text = $"Live   ·   60 s history   ·   {_sampleTime:T}";
         Plot(CpuLine, reading.Cpu);
         Plot(RamLine, reading.Memory);
         Plot(DiskLine, reading.Disk);

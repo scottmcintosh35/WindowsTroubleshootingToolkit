@@ -1254,5 +1254,584 @@
     "NeedsAdmin": true,
     "Confirm": true,
     "AddedIn": "1.4"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Verify protected files",
+    "Description": "Check Windows system files for damage without replacing them. A full scan may take several minutes.",
+    "Command": "sfc /verifyonly",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Check image status",
+    "Description": "See whether Windows already marked its repair files as damaged. This quick check skips a full scan.",
+    "Command": "DISM /Online /Cleanup-Image /CheckHealth",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Scan the Windows image",
+    "Description": "Run a deeper check of the files Windows uses for repairs. This can take several minutes and does not repair files.",
+    "Command": "DISM /Online /Cleanup-Image /ScanHealth",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Review component storage",
+    "Description": "See how much space Windows update components use and whether cleanup is recommended.",
+    "Command": "DISM /Online /Cleanup-Image /AnalyzeComponentStore",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Clean up old components",
+    "Description": "Remove superseded component versions to free disk space. Removed copies cannot be recovered here. Let cleanup finish.",
+    "Command": "DISM /Online /Cleanup-Image /StartComponentCleanup",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Find device problems",
+    "Description": "List devices that report a problem so you can look up the error code in Device Manager.",
+    "Command": "pnputil /enum-devices /problem",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Rescan hardware",
+    "Description": "Ask Windows to detect hardware again. This can install drivers and briefly interrupt connected devices.",
+    "Command": "pnputil /scan-devices",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Check backup writers",
+    "Description": "Look for Windows snapshot providers reporting backup errors. Review the state and last error for each writer.",
+    "Command": "vssadmin list writers",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Find sleep blockers",
+    "Description": "See which programs and drivers are asking Windows to stay awake. Nothing is closed.",
+    "Command": "powercfg /requests",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Repair Windows, then verify files",
+    "Description": "Run DISM RestoreHealth, then SFC repair only if DISM succeeds. Windows Update may be used. Do not interrupt.",
+    "Command": "toolkit:guided-repair",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Reset Windows Update cache",
+    "Description": "Close Windows Update first. Stops update services temporarily and renames the update cache. Update history display may reset. Keep the backup until updates work.",
+    "Command": "toolkit:update-reset",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Reset Microsoft Store cache",
+    "Description": "Close the Store first. Windows clears its local cache and may reopen the Store.",
+    "Command": "toolkit:store-reset",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Restart Windows Explorer",
+    "Description": "Close file transfers first. The taskbar and folder windows in this session will close and restart.",
+    "Command": "toolkit:explorer-restart",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Refresh Windows icons",
+    "Description": "Ask Windows to clear its icon cache and reload icons. Desktop icons may blink.",
+    "Command": "toolkit:icons-refresh",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Rebuild Search index",
+    "Description": "Open Indexing Options. Choose Advanced, then Rebuild. Search results may be incomplete while indexing.",
+    "Command": "toolkit:search-index",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Register Windows Installer",
+    "Description": "Re-register the Windows Installer engines. Close all installation programs before proceeding.",
+    "Command": "toolkit:installer-repair",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Windows activation and license",
+    "Description": "List Windows edition and activation status without displaying product keys. Status 1 means licensed.",
+    "Command": "toolkit:license-state",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Create restore point",
+    "Description": "Save a system restore checkpoint before repairs. Requires System Protection and a supported Windows edition.",
+    "Command": "toolkit:restore-new",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "List restore points",
+    "Description": "Show available system checkpoints and creation times.",
+    "Command": "toolkit:restore-show",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Check pending updates",
+    "Description": "Query the configured Windows Update source. This can contact your update server. No updates will be installed.",
+    "Command": "toolkit:update-check",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Restart one Windows service",
+    "Description": "Restart one of Windows Search, Windows Audio, Print Spooler, BITS or Windows Update. Work using that service may pause.",
+    "Command": "toolkit:service-cycle {service}",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "2.2",
+    "Parameters": [
+      {
+        "Key": "service",
+        "Label": "Service name",
+        "DefaultVal": "WSearch"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "IPv4 subnet calculator",
+    "Description": "Calculate the network, address range, mask and broadcast locally. No traffic is sent.",
+    "Command": "toolkit:subnet {address} {prefix}",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3",
+    "Parameters": [
+      {
+        "Key": "address",
+        "Label": "IPv4 address",
+        "DefaultVal": "192.168.1.15"
+      },
+      {
+        "Key": "prefix",
+        "Label": "Prefix length",
+        "DefaultVal": "24"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Save IP profile",
+    "Description": "Save a named IPv4 snapshot of one adapter under Documents for comparison or manual restoration. Includes internal network details.",
+    "Command": "toolkit:ip-save {adapter} {profile}",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.3",
+    "Parameters": [
+      {
+        "Key": "adapter",
+        "Label": "Adapter",
+        "DefaultVal": "Ethernet"
+      },
+      {
+        "Key": "profile",
+        "Label": "Profile name",
+        "DefaultVal": "Office"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Review saved IP profiles",
+    "Description": "Read named snapshots in Documents. Compare with the current settings before applying values in Adapter Properties.",
+    "Command": "toolkit:ip-view",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "DHCP lease details",
+    "Description": "Check lease start, expiration, addressing and DHCP server details.",
+    "Command": "toolkit:lease",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Wi-Fi signal monitor",
+    "Description": "Sample wireless connection details every three seconds for one minute. Stop Process ends it early. Windows location settings may restrict details.",
+    "Command": "toolkit:wifi-live",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Adapter statistics",
+    "Description": "Read sent and received bytes, errors and discarded packets for local adapters.",
+    "Command": "toolkit:net-stats",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Internet connectivity",
+    "Description": "Resolve the chosen host and test an HTTPS port connection. Only use a destination you trust.",
+    "Command": "toolkit:web-test {host}",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.3",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "Destination",
+        "DefaultVal": "www.microsoft.com"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Compare DNS servers",
+    "Description": "Ask each configured IPv4 resolver on connected adapters about one name. Displays response times and results.",
+    "Command": "toolkit:dns-compare {host}",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.3",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "DNS name",
+        "DefaultVal": "www.microsoft.com"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Packet loss sample",
+    "Description": "Send twenty pings to one device. A firewall can block replies. Use Continuous connection monitor for longer tests.",
+    "Command": "toolkit:loss-test {host}",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.3",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "Device",
+        "DefaultVal": "127.0.0.1"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Export network configuration",
+    "Description": "Write adapter, DNS and route details to a timestamped text file in Documents. Review identifiers before sharing.",
+    "Command": "toolkit:net-export",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "VPN connection status",
+    "Description": "List Windows VPN profiles, tunnel type and connection state. Third-party VPNs may use separate software.",
+    "Command": "toolkit:vpn-info",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Network driver information",
+    "Description": "Read installed network driver providers, versions and dates.",
+    "Command": "toolkit:nic-driver",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Local account status",
+    "Description": "List local account names, lockout indicators and disabled status. Domain users are outside this check.",
+    "Command": "toolkit:local-state",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Local password expiration",
+    "Description": "Read password change and expiration dates for local accounts. Blank dates may indicate non-expiring passwords.",
+    "Command": "toolkit:expiry",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Manage local accounts",
+    "Description": "Open Windows account settings to manage other users. Review the selected account before making changes.",
+    "Command": "toolkit:users-panel",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Mapped network drives",
+    "Description": "List drive letters and paths for the current session. Run unelevated to see standard user mappings.",
+    "Command": "toolkit:maps",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Manage drive mappings",
+    "Description": "Open This PC. Use Map network drive or Disconnect network drive in Explorer with your normal account.",
+    "Command": "toolkit:map-manage",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Add or remove printers",
+    "Description": "Open Printers & scanners to add a queue or select a printer and remove it using Windows controls.",
+    "Command": "toolkit:printer-admin",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Set default printer",
+    "Description": "Make one installed printer your default for this account. Windows automatic default management may override this selection.",
+    "Command": "toolkit:printer-default {printer}",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.4",
+    "Parameters": [
+      {
+        "Key": "printer",
+        "Label": "Installed printer",
+        "DefaultVal": "Microsoft Print to PDF"
+      }
+    ]
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Search installed software",
+    "Description": "Find desktop apps by part of the display name. Reads registry listings for this PC and account.",
+    "Command": "toolkit:apps-find {app}",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4",
+    "Parameters": [
+      {
+        "Key": "app",
+        "Label": "Part of app name",
+        "DefaultVal": "Office"
+      }
+    ]
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Manage startup apps",
+    "Description": "Open Startup Apps to review programs that launch when you sign in.",
+    "Command": "toolkit:startup-panel",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Dell service tag / BIOS serial",
+    "Description": "Read the manufacturer, model and service tag locally. On other PCs this is the BIOS serial number.",
+    "Command": "toolkit:service-tag",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "BitLocker protection status",
+    "Description": "Review encryption progress and protection status. Excludes recovery keys.",
+    "Command": "toolkit:bitlocker-state",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Repair Microsoft Office",
+    "Description": "Open Programs and Features. Select Microsoft Office or Microsoft 365, choose Change and review the repair options. Save documents first.",
+    "Command": "toolkit:office-manage",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Recent errors and warnings",
+    "Description": "Display up to 40 recent system and application events from the last day. Messages may contain identifying details.",
+    "Command": "toolkit:recent-errors",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Connected USB devices",
+    "Description": "Show local USB devices, class and Windows status.",
+    "Command": "toolkit:usb-info",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Computer summary for tickets",
+    "Description": "Create a short local support summary with computer name, model, Windows build, memory and disk space. Select and copy the needed lines.",
+    "Command": "toolkit:ticket-summary",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Top CPU processes",
+    "Description": "Show a short processor sample normalized to logical processors. Includes process ID.",
+    "Command": "toolkit:top-cpu",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Top memory processes",
+    "Description": "List the fifteen largest working sets. Shared pages can count toward several processes.",
+    "Command": "toolkit:top-ram",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Process I/O activity",
+    "Description": "Rank read and write traffic across files, network and devices. For disk alone use the Resource Monitor Disk tab.",
+    "Command": "toolkit:top-io",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Network utilization",
+    "Description": "Show received and sent data per adapter and a percentage of reported link capacity. Virtual adapters may overlap.",
+    "Command": "toolkit:net-rate",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Recent boot times",
+    "Description": "Compare up to ten Windows startup measurements from the diagnostics log.",
+    "Command": "toolkit:boot-times",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Startup performance impact",
+    "Description": "Show applications and services flagged for slow startup. Use Task Manager Startup apps for current impact ratings.",
+    "Command": "toolkit:startup-cost",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Battery wear estimate",
+    "Description": "Compare reported full and design capacities. Open the battery report card for history. Unsupported batteries can omit this data.",
+    "Command": "toolkit:battery-state",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Hardware temperatures",
+    "Description": "Display available ACPI thermal zones and storage sensors. A zone is not necessarily a CPU core.",
+    "Command": "toolkit:thermal",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Drive reliability counters",
+    "Description": "Show available SMART-related wear, operating hours and read or write errors. Some controllers hide these readings.",
+    "Command": "toolkit:storage-health",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.5"
   }
 ]

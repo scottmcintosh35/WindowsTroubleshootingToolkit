@@ -134,6 +134,7 @@ internal static class ToolkitActions
 
     internal static void CheckTemplate(Tool tool)
     {
+        if(FieldActions.Validate(tool))return;
         if (tool.OpenWindow || !Scripts.ContainsKey(tool.Command))
             throw new InvalidDataException($"Invalid built-in action for {tool.Label}.");
         bool admin = tool.Command is "toolkit:restart-spooler" or "toolkit:clear-queue {printer}" or "toolkit:trust-repair"
@@ -153,7 +154,7 @@ internal static class ToolkitActions
         var fields = tool.Inputs.ToDictionary(i => i.Key, i => CommandPlan.Validate(i, values[i.Key]),
             StringComparer.OrdinalIgnoreCase);
         var details = tool.Inputs.Select(i => $"{i.Label.TrimEnd(':')}: {fields[i.Key]}");
-        return new CommandStep(PowerShell, Arguments(Scripts[tool.Command]))
+        return new CommandStep(PowerShell, Arguments(FieldActions.Items.TryGetValue(tool.Command,out var recipe)?recipe.Script:Scripts[tool.Command]))
         {
             Fields = fields,
             Summary = string.Join("  |  ", new[] { tool.Command.Split(' ')[0] }.Concat(details))

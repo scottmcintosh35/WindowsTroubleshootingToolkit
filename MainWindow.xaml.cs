@@ -34,11 +34,18 @@ public sealed class Tool
     public required string Description { get; init; }
     public required string Command { get; init; }
     public List<ToolParameter>? Parameters { get; init; }
-    public required bool NeedsAdmin { get; init; }
-    public required bool Confirm { get; init; }
+    private bool _adminFlag, _confirmFlag;
+    public required bool NeedsAdmin { get => _adminFlag || Maintenance.Admin(Command); init => _adminFlag = value; }
+    public required bool Confirm { get => _confirmFlag || Maintenance.Change(Command); init => _confirmFlag = value; }
     public bool OpenWindow { get; init; }
     public string? AddedIn { get; init; }
 
+    [JsonIgnore] internal string Id => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        Encoding.UTF8.GetBytes(Category + "\0" + Label + "\0" + Command)));
+    [JsonIgnore] internal bool Favorite { get; set; }
+    [JsonIgnore] public string AccessibleLabel => Label + (NeedsAdmin ? ", administrator required" : "") + ", " + Hint;
+    [JsonIgnore] public string Star => Favorite ? "\u2605" : "\u2606";
+    [JsonIgnore] public string FavoriteAction => (Favorite ? "Remove from favorites: " : "Add to favorites: ") + Label;
     [JsonIgnore] public IReadOnlyList<ToolParameter> Inputs => Parameters ?? [];
     [JsonIgnore] public string Hint => OpenWindow && Inputs.Count > 0 ? "Choose target"
         : OpenWindow ? (Confirm ? "Review and open" : "Open window") : Inputs.Count switch
@@ -120,7 +127,8 @@ internal static class Catalog
             }
         }
         var configured = Parse(File.ReadAllText(Location));
-        if (configured.Any(t => t.AddedIn == "1.4")) return configured;
+        if (configured.Any(t => t.AddedIn == "1.6")) return FieldActions.Merge(configured,Parse(defaults),ref notice);
+        bool modern = configured.Any(t => t.AddedIn == "1.4");
         bool version13 = configured.Any(t => t.AddedIn == "1.3");
         var stock = Parse(defaults);
         var commands = configured.Select(t => t.Command.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -131,6 +139,14 @@ internal static class Catalog
         int before = configured.Count;
         foreach (var item in stock)
         {
+            if (FieldActions.Items.ContainsKey(item.Command)) continue;
+            if (item.AddedIn == "1.6")
+            {
+                if ((modern || version13 || hasOriginalCommands || oldWindows) && commands.Add(item.Command))
+                    configured.Add(item);
+                continue;
+            }
+            if (modern) continue;
             bool upgrade = item.AddedIn == "1.4" && (version13 || hasOriginalCommands || oldWindows)
                 || !version13 && (original ||
                     (item.AddedIn == "1.3" && (hasOriginalCommands || oldWindows)) ||
@@ -139,7 +155,7 @@ internal static class Catalog
         }
         if (configured.Count > before)
             notice = $"Added {configured.Count - before} tools for this session. Your existing tools.json is unchanged.";
-        return configured;
+        return FieldActions.Merge(configured,stock,ref notice);
     }
 }
 
@@ -344,6 +360,12 @@ internal static class CommandPlan
 
     internal static List<CommandStep> Build(Tool tool, IReadOnlyDictionary<string, string> values)
     {
+        if (tool.Command=="toolkit:guided-repair")
+        {
+            ToolkitActions.CheckTemplate(tool);
+            return [new(Path.Combine(Environment.SystemDirectory,"dism.exe"),["/Online","/Cleanup-Image","/RestoreHealth","/NoRestart"]),
+                new(Path.Combine(Environment.SystemDirectory,"sfc.exe"),["/scannow"])];
+        }
         if (tool.Command == SupportTools.Restart)
             return [new(Path.Combine(Environment.SystemDirectory, "shutdown.exe"),
                 ["/m", @"\\" + SupportTools.Target(values["computer"]), "/r", "/t", values["seconds"]])];
@@ -389,8 +411,11 @@ public partial class MainWindow : Window
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
-    public MainWindow()
+    public MainWindow() : this(new Preferences()) { }
+
+    internal MainWindow(Preferences prefs)
     {
+        _prefs = prefs;
         InitializeComponent();
         // WPF can pick a small frame from a multi-size icon when it is used as a regular image.
         HeaderIcon.Source = Icon is BitmapFrame { Decoder: { } decoder }
@@ -421,7 +446,9 @@ public partial class MainWindow : Window
             int dark = 1;
             DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref dark, sizeof(int));
         };
-        Loaded += (_, _) => LoadCatalog();
+        ApplyConsole();
+        SetupWorkspace();
+        Loaded += (_, _) => { LoadCatalog(); ApplyWorkspace(); if (_prefs.Data.CheckUpdates) CheckRelease(); if (_prefs.Error != null) Append(_prefs.Error); };
         Closing += OnClosingRequested;
         ReloadButton.Click += (_, _) => LoadCatalog();
         ElevateButton.Click += Elevate;
@@ -442,18 +469,23 @@ public partial class MainWindow : Window
         {
             try
             {
-                if (ConsoleBox.Text.Length > 0) Clipboard.SetText(ConsoleBox.Text);
+                if (ConsoleBox.Text.Length > 0) Clipboard.SetText(ConsoleBox.SelectionLength > 0 ? ConsoleBox.SelectedText : ConsoleBox.Text);
                 else Warn("The console is empty.");
             }
             catch (Exception ex) { Warn("Could not copy the output. " + ex.Message); }
         };
         PreviewKeyDown += (_, e) =>
         {
+            if (e.Key == Key.H && Keyboard.Modifiers == ModifierKeys.Control)
+            { e.Handled=true; ShowHealth(this,e); return; }
+            if (e.Key == Key.OemComma && Keyboard.Modifiers == ModifierKeys.Control)
+            { e.Handled = true; ShowSettings(this,e); return; }
             if (e.Key == Key.D && Keyboard.Modifiers == ModifierKeys.Control) { e.Handled = true; OpenDashboard(this, e); return; }
             if (e.Key == Key.Escape && !_running) HideFields();
             if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
             {
                 e.Handled = true;
+                Navigate("Home");
                 Search.Focus();
                 Search.SelectAll();
             }
@@ -487,7 +519,7 @@ public partial class MainWindow : Window
 
     private void LoadCatalog()
     {
-        if (_running) return;
+        if (_running || _batch) return;
         try
         {
             string defaults = Catalog.Defaults();
@@ -499,7 +531,9 @@ public partial class MainWindow : Window
             _category = null;
             Categories.Children.Clear();
             AddCategory(null);
-            foreach (string category in _tools.Select(t => t.Category).Distinct(StringComparer.OrdinalIgnoreCase))
+            AddCategory(FavoritesFilter);
+            foreach (string category in _tools.Select(t => t.Category).Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(c=>c=="Repair & Maintenance"))
                 AddCategory(category);
             Search.Clear();
             Filter();
@@ -522,11 +556,11 @@ public partial class MainWindow : Window
         var button = new RadioButton
         {
             Style = (Style)FindResource("Category"),
-            Content = category ?? "All tools",
+            Content = category == FavoritesFilter ? "Favorites" : category ?? "All tools",
             IsChecked = category is null,
             GroupName = "ToolCategory"
         };
-        button.Checked += (_, _) => { _category = category; Filter(); };
+        button.Checked += (_, _) => { _section=null;_category = category; Filter(); };
         Categories.Children.Add(button);
     }
 
@@ -535,15 +569,24 @@ public partial class MainWindow : Window
         string query = Search.Text.Trim();
         SearchHint.Visibility = Search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         ClearSearch.Visibility = Search.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        var matches = _tools.Where(t => (_category is null || t.Category.Equals(_category, StringComparison.OrdinalIgnoreCase)
+        foreach(var item in _tools) item.Favorite = _prefs.Data.Favorites.Contains(item.Id);
+        var matches = _tools.Where(t => InView(t) && (_category is null || (_category == FavoritesFilter && t.Favorite) || t.Category.Equals(_category, StringComparison.OrdinalIgnoreCase)
+            || (_category == "Repair & Maintenance" && Maintenance.Legacy(t.Command))
             || (_category == "Remote Support" && t.Command == SupportTools.Restart))
             && (t.Label.Contains(query, StringComparison.OrdinalIgnoreCase)
              || t.Description.Contains(query, StringComparison.OrdinalIgnoreCase)
              || t.Command.Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
-        Cards.ItemsSource = matches;
+        if (_category=="Repair & Maintenance" || _section=="Repairs") matches=matches.OrderBy(t=>t.Confirm).ToList();
         ResultCount.Text = matches.Count == 1 ? "1 tool" : $"{matches.Count} tools";
+        if(_section==null && _category==null && query.Length==0)
+            matches=matches.OrderByDescending(t=>t.Favorite).ToList();
+        Cards.ItemsSource=matches;
+        Highlight();
+        SectionTitle.Text=(_section??(_category==FavoritesFilter?"Favorites":_category)??"Home")+"   /   "+ResultCount.Text;
+        HomeStrip.Visibility=_section==null && _category==null && query.Length==0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyState.Visibility = matches.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyState.Text = _tools.Count == 0 ? "Check tools.json and reload the catalog." : "No matches. Try another search or category.";
+        EmptyState.Text = _tools.Count == 0 ? "Check tools.json and reload the catalog." : _category == FavoritesFilter && query.Length == 0
+            ? "Select a star beside a tool to add it here." : "No matches. Try another search or category.";
         CardScroll.ScrollToTop();
         if (!_running && _selected is not null && !matches.Contains(_selected)) HideFields();
     }
@@ -551,7 +594,7 @@ public partial class MainWindow : Window
     private bool CanRun(Tool tool)
     {
         if (_running) return false;
-        if (!tool.NeedsAdmin || _admin) return true;
+        if (PreviewOnly.IsChecked==true || !tool.NeedsAdmin || _admin) return true;
         Warn($"{tool.Label} needs administrator rights.\n\nChoose Restart as Admin, approve the Windows prompt and try again.");
         return false;
     }
@@ -652,6 +695,7 @@ public partial class MainWindow : Window
 
     private async Task RunSelectedAsync()
     {
+        _last="Not run";
         if (_selected is not Tool tool || !CanRun(tool)) return;
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (input, box) in _fields)
@@ -677,7 +721,21 @@ public partial class MainWindow : Window
 
         bool customAdmin = _admin && !_builtIns.Contains(JsonSerializer.Serialize(tool));
         string preview = string.Join(" &&\n", steps.Select(step => step.Preview));
-        if (tool.Confirm || customAdmin)
+        if(PreviewOnly.IsChecked==true)
+        {
+            Append($"\nPREVIEW ONLY   /   {tool.Label}\n{tool.Description}\n{preview}");
+            foreach(var step in steps.Where(s=>s.Fields!=null))Append(step.Arguments.Last());
+            SetStatus("Preview only", "#FFCF87");
+            _last="Preview";
+            return;
+        }
+        if (!_admin && steps.Any(s => Maintenance.Admin(s)))
+        {
+            Warn("Restart as Admin to use this maintenance utility.");
+            return;
+        }
+        bool servicing = steps.Any(s => Maintenance.Change(s));
+        if (servicing || tool.Confirm || customAdmin)
         {
             string caution = customAdmin ? "This custom tool will run as administrator. Check the command carefully.\n\n" : "";
             if (tool.Command is SupportTools.Restart or SupportTools.PowerOff or SupportTools.Cancel)
@@ -689,6 +747,8 @@ public partial class MainWindow : Window
             }
             if (tool.Command == "toolkit:trust-repair")
                 caution += $"This computer: {Environment.MachineName}\nAccount: {Environment.UserDomainName}\\{Environment.UserName}\n\n";
+            if (servicing) caution += $"Changes on {Environment.MachineName}. Allow the operation to finish. Stopping cannot undo changes.\n\n";
+            if(FieldActions.Items.ContainsKey(tool.Command)) caution += $"Local PC: {Environment.MachineName}\nRunning as: {Environment.UserName}\n\n";
             string question = tool.OpenWindow ? "Open this Windows tool?" : "Run this command?";
             if (MessageBox.Show(this, $"{caution}{tool.Description}\n\n{preview}\n\n{question}",
                 tool.Label, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
@@ -718,17 +778,21 @@ public partial class MainWindow : Window
             }
             if (_stopRequested)
             {
+                Record(tool,"Stopped");
                 Append("Stopped. Changes already made are not reversed.");
                 SetStatus("Stopped", "#FFCF87");
             }
             else
             {
+                Record(tool,$"Exit {exit}");
                 Append($"[{DateTime.Now:T}]  Exit code {exit}");
+                if (exit == 3010 && servicing) Append("Windows requested a restart. Save your work and restart when convenient.");
                 SetStatus(exit == 0 ? "Finished" : $"Exit code {exit}", exit == 0 ? "#6DE4B0" : "#FFCF87");
             }
         }
         catch (Exception ex)
         {
+            Record(tool,"Error");
             Append("Error: " + ex.Message);
             if (steps.Any(s => Path.GetFileName(s.FileName).Equals("winget.exe", StringComparison.OrdinalIgnoreCase)))
                 Append("Check that App Installer is installed and the WinGet execution alias is enabled for this account.");
@@ -753,6 +817,7 @@ public partial class MainWindow : Window
             await Task.Run(() => WindowsShortcut.Open(tool, step));
             if (tool.Inputs.Count > 0) Append("Check the destination shown in the new window before making changes.");
             if (tool.Command == SupportTools.QuickAssist) Append("If Quick Assist does not open, check that Microsoft Quick Assist is installed.");
+            Record(tool,"Opened");
             Append("Launch request sent to Windows. Close the separate window when finished.");
             SetStatus("Ready", "#6DE4B0");
         }
@@ -763,6 +828,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            Record(tool,"Launch failed");
             Append("Could not open " + tool.Label + ". " + ex.Message);
             SetStatus("Launch failed", "#FFA6AD");
             if (IsVisible) Warn(ex.Message);
@@ -776,6 +842,7 @@ public partial class MainWindow : Window
     private void SetStatus(string text, string color)
     {
         StatusText.Text = text;
+        Announce(StatusText);
         StatusDot.Fill = BrushFrom(color);
     }
 
@@ -903,6 +970,7 @@ public partial class MainWindow : Window
 
     private async void OnClosingRequested(object? sender, CancelEventArgs e)
     {
+        if (_batch && !_running){e.Cancel=true;return;}
         if (!_running) return;
         e.Cancel = true;
         if (_closeAfterStop) return;
@@ -956,7 +1024,7 @@ public partial class MainWindow : Window
             if (next >= start && next < output.Length - 1) start = next + 1;
             ConsoleBox.Text = "[Earlier output removed]\r\n" + output[start..];
         }
-        if (follow) ConsoleBox.ScrollToEnd();
+        if (_prefs.Data.Follow && follow) ConsoleBox.ScrollToEnd();
     }
 
     private void Elevate(object sender, RoutedEventArgs e)

@@ -1,12 +1,81 @@
-# Windows Troubleshooting Toolkit 1.5.0
+# Windows Troubleshooting Toolkit 3.0.0
 
-A .NET 8 WPF app for 64-bit Windows. There are 105 tools across 13 categories. Select **All tools** and press Ctrl+F to search the entire list by name, description or command.
+A .NET 8 WPF app for 64-bit Windows. There are 162 tools across 18 categories. Select **All tools** and press Ctrl+F to search the entire list by name, description or command.
 
-## Starting version 1.5
+## Starting the toolkit
 
 Extract the portable ZIP into a new folder and launch WindowsTroubleshootingToolkit.exe from there. Keep its runtime files together. The smaller single EXE uses the installed x64 .NET 8 Desktop Runtime. Both have the custom toolbox icon. Drag the divider above Console to resize it or double-click to reset. Windows shortcuts open separately. Their availability depends on Windows features and edition.
 
-## New in 1.5.0
+## 2.1.0 · Cleanup and storage
+
+Open Cleanup and scan first. Select categories for a full preview, then confirm permanent removal. Only top-level .tmp files and thumbnail databases at least seven days old and .dmp files at least 30 days old in the listed Windows locations qualify. No recursive deletion. Links, changed files, active locks and protected locations are skipped. Windows folders require elevation. Free space differences include unrelated disk activity. The console receives the summary when the window closes.
+
+Use the Windows buttons for the Recycle Bin (review and empty there), Storage Sense, Optimize Drives and Windows Update Cleanup. For Delivery Optimization choose Storage → Temporary files → Delivery Optimization Files. Availability depends on Windows. Physical disk health remains under Disk & Power.
+
+Analyze folder ranks top-level folders and lists large files. Optional SHA-256 comparison reads candidates of matching size at or above the selected threshold. Results are advisory and never deletable from this view. Skips offline and inaccessible files. Limit 250,000 entries. Large scans can be canceled.
+
+## 2.2.0 · Advanced repair
+
+The guided sequence stops at a nonzero exit and never requests a reboot. Use the individual cards for backup and status checks first. The update reset is a targeted cache rename with service restoration, leaving existing updates installed. Keep the backup for troubleshooting. The indexing card opens Windows' own rebuild controls. Service restart accepts WSearch, Audiosrv, Spooler, BITS or wuauserv. Use the same account as the affected user for profile tools. Never interrupt a repair.
+
+New cards use fixed recipes in FieldActions.cs. Input is sent through child environment variables. Existing recognized catalogs get missing releases in memory. A release marker in tools.json lets you customize that release's entries.
+
+## 2.3.0 · Network diagnostics
+
+The IPv4 calculator accepts prefixes 0–32, including point-to-point /31 links and /32 hosts. Save named IP profiles as JSON under Documents. Review them and enter the desired settings in Network adapter properties for manual restoration. No automatic IP changes are made by these new tools. Exports include internal details. Check the destination shown before issuing a network test. VPN results cover built-in Windows profiles.
+
+## 2.4.0 · Help desk
+
+Use the local accounts cards for local lockout and expiration details. Account, mapping, printer, startup and Office management open native Windows interfaces for final selection. Default printer uses the selected local queue and current account. Check Windows activation in Advanced Repair. View errors in the console or open Event Viewer for full logs. For tickets, select the summary text and Copy. Review identifying information before sharing. BitLocker output excludes keys.
+
+## 2.5.0 · Performance tools
+
+Open Dashboard for 60-second CPU, memory and disk activity graphs. Resource Monitor and its Disk tab show per-process disk activity. Process I/O also includes non-disk operations. The new sample cards cover busy processes, adapter throughput, startup history, battery wear, storage and temperature sensors. Missing counters, batteries and blocked event logs may yield no data or a Windows error. Use reported thermal zones as indicators only.
+
+## 3.0.0 · Technician workspace
+
+Use the sidebar to choose a section. Collapse it with the menu button. Narrow windows show icons with tooltips. Ctrl+F searches across categories in the current mode. Home shows storage and uptime. The Dashboard has the live graphs and full inventory. Categories still opens the original filters.
+
+Technician is the default for existing installations and exposes the entire catalog. Standard hides custom, elevated, confirmation-required and Remote Support cards. These are display preferences, not a security boundary. Windows permissions still apply. Use Settings to name the organization, change console preferences and optionally check GitHub at startup. Update checks send a request to the public repository releases API, with no inventory or automatic installation. Manual Check updates always asks first. Choose an optional PNG header logo in Settings (up to 256 KiB and 2048 pixels per side). It is saved in account preferences. Reset restores the original header. The executable retains its toolbox icon.
+
+Preview mode is a session toggle. Catalog commands and maintenance profiles print their plans to the console without launching them, including the PowerShell source for scripted actions. Cleanup can scan but cannot remove files or open system controls in this mode. Read-only health checks, inventory, device pickers, explicitly requested exports, clipboard copies, preferences and update checks remain available. Review output for sensitive fields.
+
+Open Profiles and select supported local tools in sequence. Save a name or run once. The eligible list excludes custom commands, inputs, remote changes, shutdown tools and interactive windows. A profile uses existing confirmation and elevation gates and stops on cancellation or nonzero exit. Only built-in cards that match their embedded definitions can participate. Use Reports for the most recent before/after profile and cleanup summaries in the current session. The health sample is a snapshot, not proof that a repair succeeded. Save before closing if needed. Copy for ticket previews a short local summary with PC name and optional organization before touching the clipboard. It never submits a ticket.
+
+Keep a backup of your old tools.json. Extract into a new folder and copy the reviewed original catalog next to the executable before starting. Maintenance profiles, settings, favorites and optional history share account-local preferences. Earlier versions may discard newer settings if used to write preferences. Review builds are unsigned.
+
+## Local health check · 2.0.0
+
+Select Health check or press Ctrl+H for a local, read-only snapshot. No administrator rights are requested. Use F5 to sample again or Escape to close. The check never launches a tool, accesses a remote PC or runs a repair. Opening this window does not add to command history.
+
+- Windows drive space is flagged when less than 10% or less than 5 GiB is available to this account.
+- Restart flags cover Windows servicing, Windows Update and pending file renames. These indicators are advisory.
+- Processor, memory and disk busy time are flagged from 90%. CPU and disk compare two samples around 1.25 seconds apart. Check the Dashboard trend before acting on a spike.
+- Uptime is informational. Unavailable readings are labeled Unknown and counted separately. A clean sample cannot rule out faults.
+
+Export report writes the displayed snapshot to printable HTML or JSON, including the Windows version, UTC time, measurements, statuses and advice. Review the file before sharing. No host name, user name, addresses, serial numbers, tool history or console text are included. The separate Dashboard inventory export contains identifying details. Nothing is sent automatically.
+
+The dark interface uses text alongside status colors and named controls with visible keyboard focus. Press Ctrl+F to search, Ctrl+D for Dashboard and Ctrl+comma for Settings. Use Tab and Shift+Tab to navigate, Space to select a star, and arrow keys or Home on the console divider. Repair & Maintenance now lists checks before confirmed actions.
+
+## Favorites and privacy · 1.7.0
+
+Select the star at the top right of a card to pin or unpin it without running it. Use the Favorites filter to see your choices. A change to a card’s label, command or category gives it a different ID.
+
+Open Settings & history with Ctrl+comma. History starts off. Turn it on to retain the latest 50 completed, stopped or failed runs and launch requests. Select Clear history to erase the list immediately. Saving with history off also erases the list. Records contain a SHA-256 tool ID, UTC time and outcome. Labels are resolved from the current catalog. An ID can be matched to a known tool. This is local plaintext, not an audit log. No input values, raw commands or output are recorded in history.
+
+Settings and favorites share %LOCALAPPDATA%\WindowsTroubleshootingToolkit\preferences.json across versions for this Windows account. Reopen after a conflicting edit in another instance. Close all instances and back up a damaged file before moving it aside to reset. The portable app also uses this account location.
+
+Adjust text size, wrapping and following in settings. Scroll up to pause following. Copy uses the selection if present, otherwise all retained output. Save text writes all retained output to the file you choose. Review sensitive output before copying or saving. Clearing history does not remove console text, clipboard contents, exported files or Windows logs.
+
+## Repair & Maintenance · 1.6.0
+
+Nine new cards join three existing checks and repairs in this category. All nine require an elevated toolkit. Begin with Verify protected files and Check image status. Scan the Windows image for a deeper diagnosis. Use Repair Windows image before Check system files if repairs are indicated. The latter can replace files. Back up important data first. Windows Update may be contacted by RestoreHealth. Review the exact command and choose No to cancel.
+
+Review component storage before cleanup. Cleanup removes superseded components without ResetBase. Find device problems before trying Rescan hardware, which can install drivers. Check backup writers and Find sleep blockers only list current state. Available options depend on the Windows build. The toolkit neither schedules nor forces a reboot after servicing. Review the utility output even when the exit code is zero.
+
+Existing SFC repair, DISM repair and DNS flush commands now prompt even with older flags. Recognized older catalogs receive missing 1.6 cards in memory only. Once a 1.6 marker is present, the catalog controls which cards to keep. Small unrelated custom catalogs are left alone. Install into a fresh directory and copy your reviewed tools.json beside the executable before first launch. Never extract over a customized installation.
+
+## Dashboard · 1.5.0
 
 Use **Dashboard** beside the search box or press **Ctrl+D**. The resizable dashboard stays open alongside the console while a command runs. Reopening it brings the existing window forward. Closing it stops sampling. The dashboard is built into the app and works with an unchanged v1.4 catalog.
 
@@ -65,11 +134,33 @@ ToolkitActions.cs defines fixed Windows PowerShell routines for the toolkit: tem
 
 ## Build and publish
 
-Install the [Windows x64 .NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). A runtime by itself cannot build the project. Allow NuGet access for any missing Windows runtime and publishing packs. Open PowerShell in the repository root.
+Install the [Windows x64 .NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). A runtime by itself cannot build the project. Allow NuGet access for any missing Windows runtime and publishing packs. Use PowerShell in the folder containing the downloaded ZIP.
+
+### Start with the WPF template
+
+Use a fresh folder. The archive includes the complete project and replaces the files generated by the template.
+
+```powershell
+dotnet --list-sdks
+dotnet new wpf --name WindowsTroubleshootingToolkit --no-restore
+Expand-Archive -LiteralPath .\WindowsTroubleshootingToolkit-3.0.0-Source.zip -DestinationPath .\WindowsTroubleshootingToolkit -Force
+Set-Location .\WindowsTroubleshootingToolkit
+dotnet restore
+dotnet build -c Release --no-restore
+dotnet run -c Release --no-build
+```
+
+Close the test window. Publish a self-contained x64 build into a fresh output folder.
+
+```powershell
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o .\bin\portable-x64
+Get-ChildItem .\bin\portable-x64
+& .\bin\portable-x64\WindowsTroubleshootingToolkit.exe
+```
 
 ### Start with the extracted project
 
-If you downloaded a source archive from GitHub, extract it first and open the folder containing the project file.
+If you already unpacked the ZIP, open PowerShell beside the project file. Skip the template and extraction commands.
 
 ```powershell
 dotnet build -c Release
@@ -78,9 +169,20 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 The build machine needs the SDK. A published self-contained EXE includes the required .NET runtime. The Windows utilities themselves must exist on the destination PC.
 
+## Review builds and safe tests
+
+Run Tests\Run.ps1 in PowerShell with a Windows .NET 8 SDK. Tests compile in a fresh temporary directory, render WPF off screen and inspect plans without starting tools. The review packages use MSBuild with installed Windows Desktop 8.0.34 assemblies and the previous x64 host and runtime layout. The smaller EXE needs the x64 .NET 8 Desktop Runtime. The portable ZIP includes the runtime. Extract it first and keep its files together. Both generate tools.json when missing. These unsigned review builds have no automatic updater.
+
+To reproduce the two distribution types with a regular SDK use separate clean output folders.
+
+```powershell
+dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o .\bin\single
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -o .\bin\folder
+```
+
 ## Deployment and configuration
 
-- Distribute just the EXE from the fresh publish folder. The project embeds the source catalog under the logical name `Toolkit.DefaultTools.json`. Native runtime components are bundled for self-extraction. Trimming is off and debug symbols are embedded.
+- For single-file publishing, distribute the EXE from the fresh publish folder. The project embeds the source catalog under the logical name `Toolkit.DefaultTools.json`. Native runtime components are bundled for self-extraction. Trimming is off and debug symbols are embedded.
 - The first launch in a writable folder creates `tools.json` next to the EXE. Later starts use that file. In a read-only folder without a catalog, the app logs a warning and uses the embedded defaults. An invalid existing file is preserved for correction. A failed reload leaves the last successful catalog in memory.
 - Normal builds also copy the JSON into their build output using `PreserveNewest`. To publish a separate, editable catalog along with the EXE, use the following command. Back up any site-specific catalog before replacing it.
 
@@ -133,6 +235,6 @@ The app parses templates before substitution and sends each argument through `Pr
 - `WindowsTroubleshootingToolkit.csproj` contains the WPF, build, resource and publish settings.
 - `App.xaml` and `App.xaml.cs` define application startup.
 - `MainWindow.xaml` and `MainWindow.xaml.cs` contain the complete layout, catalog, validation, execution and process controls.
-- `tools.json` contains all 105 tools.
+- `tools.json` contains all 162 tools.
 
 [Microsoft single-file deployment](https://learn.microsoft.com/dotnet/core/deploying/single-file/overview) · [Windows shutdown options](https://learn.microsoft.com/windows-server/administration/windows-commands/shutdown)
