@@ -183,3 +183,129 @@ try{Clear-LocalQueue;throw 'Missing restoration failure'}
 catch{if($_ -notmatch 'Services not restored: Child'){throw}}
 if(($log -join ',') -ne 'Read,Restart,Leaf,Read'){throw 'Did not check remaining services and queue'}
 'PASS failed service restoration still checks queue and reports failure'
+
+$network=(Get-Content "$source\NetworkActions.ps1" -Raw)
+$tokens=$null;$issues=$null
+$null=[System.Management.Automation.Language.Parser]::ParseInput($network,[ref]$tokens,[ref]$issues)
+if($issues){throw "NetworkActions.ps1 failed to parse: $issues"}
+# Exits become errors so one test process can continue. Tracert output is synthetic.
+$network=$network.Replace("(Join-Path ([Environment]::SystemDirectory) 'tracert.exe')",'Fake-Tracert').Replace("(Join-Path ([Environment]::SystemDirectory) 'pathping.exe')",'Fake-PathPing').Replace('exit $code','return').Replace('exit 1','return')
+if($network -notmatch 'Fake-Tracert' -or $network -match 'tracert\.exe|pathping\.exe'){throw 'Trace was not mocked'}
+. ([scriptblock]::Create($network))
+function Fake-Tracert {
+    $global:LASTEXITCODE=0
+    'Tracing route to example.test [203.0.113.9]'
+    'over a maximum of 30 hops:'
+    '  1    <1 ms    <1 ms    <1 ms  192.168.1.1 '
+    '  2     *        *        *     Request timed out.'
+    '  3     9 ms     8 ms     9 ms  198.51.100.7 '
+    '  4     9 ms     8 ms     9 ms  198.51.100.7 '
+    '  5     9 ms     8 ms     9 ms  100.64.0.1 '
+    '  6    12 ms    11 ms    12 ms  203.0.113.9 '
+    'Trace complete.'
+}
+$asked=New-Object System.Collections.ArrayList
+function Resolve-DnsName($Name,$Type,$Server,[switch]$DnsOnly,[switch]$QuickTimeout,[switch]$NoHostsFile,[switch]$CacheOnly,$ErrorAction){
+    if($CacheOnly){return}
+    [void]$asked.Add("$Name $Type $Server".Trim())
+    switch("$Name $Type"){
+        '198.51.100.7 PTR' {return [pscustomobject]@{NameHost='core.example.test'}}
+        'core.example.test A' {return [pscustomobject]@{IPAddress='198.51.100.7'}}
+        '203.0.113.9 PTR' {return [pscustomobject]@{NameHost='old.example.test'}}
+        'old.example.test A' {return [pscustomobject]@{IPAddress='203.0.113.50'}}
+        '100.64.0.1 PTR' {Write-Error 'Slow' -ErrorId ERROR_TIMEOUT -ErrorAction Stop}
+        '192.168.1.1 PTR' {Write-Error 'Missing' -ErrorId DNS_ERROR_RCODE_NAME_ERROR -ErrorAction Stop}
+        'example.test MX' {return [pscustomobject]@{Section='Answer';Type='MX';Name='example.test';TTL=60;Preference=10;NameExchange='mail.example.test'}}
+        'example.test TXT' {return [pscustomobject]@{Section='Authority';Type='SOA';Name='example.test'}}
+        'broken.test A' {Write-Error 'Failed' -ErrorId RCODE_SERVER_FAILURE -ErrorAction Stop}
+        'ns.other.test A' {return [pscustomobject]@{IPAddress='192.0.2.30'}}
+        default {Write-Error 'Missing' -ErrorId DNS_ERROR_RCODE_NAME_ERROR -ErrorAction Stop}
+    }
+}
+$env:WTK_host='example.test'
+$text=@(Invoke-TraceLookup) -join "`n"
+foreach($want in 'Looking up 4 host','Hop 1 .*192\.168\.1\.1 .*private .*no name \(name does not exist\)','Hop 3, 4 .*198\.51\.100\.7 .*public .*core\.example\.test .*confirmed',
+    'Hop 5 .*provider internal .*did not reply','Hop 6 .*old\.example\.test .*now points to 203\.0\.113\.50'){
+    if($text -notmatch $want){throw "Trace lookup missing '$want' in $text"}
+}
+if(@($asked -match '^198\.51\.100\.7 PTR').Count -ne 1){throw 'Repeated host looked up twice'}
+'PASS trace looks up each different host once'
+function Fake-Tracert {$global:LASTEXITCODE=1;'Unable to resolve target system name example.test.'}
+if((@(Invoke-TraceLookup) -join ' ') -notmatch 'nothing to look up'){throw 'Empty trace'}
+'PASS trace without replies'
+function Query($name,$type,$server){$env:WTK_dnsname=$name;$env:WTK_recordtype=$type;$env:WTK_dnsserver=$server;$asked.Clear();@(Invoke-DnsQuery) -join "`n"}
+if((Query example.test MX 192.0.2.53) -notmatch '10 mail\.example\.test' -or $asked[0] -ne 'example.test MX 192.0.2.53'){throw 'MX query'}
+if((Query example.test TXT '') -notmatch 'No TXT records' -or $asked[0] -ne 'example.test TXT'){throw 'Empty TXT query'}
+if((Query missing.test A '') -notmatch 'name does not exist'){throw 'Missing name'}
+if((Query broken.test A '192.0.2.53') -notmatch 'Lookup failed: DNS server failed'){throw 'Server failure text'}
+if((Query example.test MX 192.0.2.53) -notmatch 'Time:   \d+ ms\n' -or (Query example.test MX '') -notmatch 'Time:   \d+ ms \(a repeat'){throw 'Query time'}
+$null=Query 198.51.100.7 A ''
+if($asked[0] -ne '198.51.100.7 PTR'){throw 'Address query'}
+try{$null=Query 198.51.100.7 MX '';throw 'Accepted MX for an address'}catch{if($_ -notmatch 'has no MX records'){throw}}
+'PASS DNS query types, server, empty answers and failures'
+
+function Fake-PathPing {
+    $global:LASTEXITCODE=0;$script:pathArgs=$args -join ' '
+    '  0  192.168.1.50 ';'  1  192.168.1.1 ';'  2  198.51.100.7 ';'Computing statistics for 3 seconds...'
+    '  0                                           192.168.1.50 '
+    '                                0/   5 =  0%   |'
+    '  1    0ms     0/   5 =  0%     0/   5 =  0%  192.168.1.1 '
+    '  2    9ms     1/   5 = 20%     1/   5 = 20%  198.51.100.7 '
+}
+$env:WTK_pathsamples='5'
+$text=@(Invoke-PathPing) -join "`n"
+if($pathArgs -ne '-n -q 5 example.test' -or $text -notmatch 'Looking up 2 host' -or $text -notmatch 'Hop 2  .*core\.example\.test' -or $text -match 'Hop 0'){throw "PathPing: $text"}
+'PASS PathPing samples, results and lookups'
+
+# Synthetic DNS packets. No name server is contacted.
+function Encode-Name($name){$out=@();if($name){foreach($l in $name.Split('.')){$out+=$l.Length;$out+=[Text.Encoding]::ASCII.GetBytes($l)}};$out+0}
+function Encode-Record($name,$code,[byte[]]$data){(Encode-Name $name)+0+$code+0+1+0+0+0+60+[int][math]::Floor($data.Length/256)+($data.Length%256)+$data}
+function Encode-Reply($packet,$rcode,$answers,$authority,$additional){
+    $question=$packet[12..($packet.Length-12)]
+    $body=@($packet[0],$packet[1],128,$rcode,0,1,0,$answers.Count,0,$authority.Count,0,$additional.Count)+$question
+    foreach($r in @($answers)+@($authority)+@($additional)){if($r){$body+=$r}}
+    ,[byte[]]$body
+}
+$sent=New-Object System.Collections.ArrayList
+$blocked=$false
+function Send-DnsPacket($address,$packet,$tcp){
+    [void]$sent.Add($address)
+    if($blocked){throw 'No reply'}
+    $wanted=(Read-DnsName $packet 12).Name
+    switch($address){
+        '198.41.0.4' {throw 'No reply'}
+        '192.33.4.12' {return ,(Encode-Reply $packet 0 @() @(,(Encode-Record 'test' 2 (Encode-Name 'ns.test'))) @(,(Encode-Record 'ns.test' 1 @(192,0,2,10))))}
+        '192.0.2.10' {
+            if($wanted -eq 'gone.test'){return ,(Encode-Reply $packet 3 @() @() @())}
+            if($wanted -eq 'loop.test'){return ,(Encode-Reply $packet 0 @() @(,(Encode-Record 'test' 2 (Encode-Name 'ns.test'))) @())}
+            return ,(Encode-Reply $packet 0 @() @(,(Encode-Record 'example.test' 2 (Encode-Name 'ns.other.test'))) @())
+        }
+        '192.0.2.30' {
+            if($wanted -eq 'alias.example.test'){return ,(Encode-Reply $packet 0 @(,(Encode-Record $wanted 5 (Encode-Name 'real.example.test'))) @() @())}
+            return ,(Encode-Reply $packet 0 @(,(Encode-Record $wanted 15 (@(0,10)+(Encode-Name 'mail.example.test')))) @() @())
+        }
+    }
+}
+function Trace($name,$type){$env:WTK_dnsname=$name;$env:WTK_recordtype=$type;$sent.Clear();@(Invoke-DnsTrace) -join "`n"}
+$text=Trace example.test MX
+if($text -notmatch 'a\.root-servers\.net .* gave no usable reply' -or $text -notmatch 'Next: test is handled by ns\.test' -or $text -notmatch 'example\.test is handled by ns\.other\.test' -or
+    $text -notmatch 'MX .*10 mail\.example\.test' -or ($sent -join ',') -ne '198.41.0.4,192.33.4.12,192.0.2.10,192.0.2.30'){throw "DNS trace: $text"}
+if((Trace alias.example.test A) -notmatch 'This is an alias\. Trace real\.example\.test'){throw 'Trace alias'}
+if((Trace gone.test A) -notmatch 'gone\.test does not exist'){throw 'Trace missing name'}
+if((Trace loop.test A) -notmatch 'No A records exist' -or $sent.Count -ne 3){throw 'Trace referral loop'}
+$blocked=$true
+if((Trace example.test A) -notmatch 'may block direct DNS'){throw 'Blocked trace'}
+$blocked=$false
+'PASS DNS trace referrals, alias, missing name, loop and blocked network'
+if((Get-ReverseName 192.0.2.1) -ne '1.2.0.192.in-addr.arpa' -or (Get-ReverseName '2001:db8::1') -notmatch '^1\.0\.0\..*8\.b\.d\.0\.1\.0\.0\.2\.ip6\.arpa$'){throw 'Reverse names'}
+$id=[byte[]](1,2);$good=New-DnsPacket $id 'example.test' 'A'
+$reply=Encode-Reply $good 0 @(,(Encode-Record 'example.test' 1 @(192,0,2,1))) @() @()
+if((ConvertFrom-DnsPacket $reply $id 'example.test').Records[0].IPAddress -ne '192.0.2.1'){throw 'Valid reply'}
+$looped=[byte[]]$reply.Clone();$looped[12]=192;$looped[13]=12
+$cases=@(@($reply[0..($reply.Length-3)],'example.test',$id),@($looped,'example.test',$id),@($reply,'other.test',$id),@($reply,'example.test',[byte[]](9,9)),@([byte[]](1,2,128),'example.test',$id))
+foreach($case in $cases){
+    $accepted=$true
+    try{$null=ConvertFrom-DnsPacket ([byte[]]$case[0]) $case[2] $case[1]}catch{$accepted=$false;if($_ -notmatch 'Malformed|Unexpected'){throw}}
+    if($accepted){throw 'Accepted a malformed DNS reply'}
+}
+'PASS malformed, mismatched and looping DNS replies refused'

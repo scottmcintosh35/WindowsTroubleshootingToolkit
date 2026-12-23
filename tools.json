@@ -37,7 +37,7 @@
   {
     "Category": "Networking",
     "Label": "Trace route",
-    "Description": "See each network hop on the way to a destination.",
+    "Description": "See each network hop on the way to a destination, then look up the DNS name of every host found.",
     "Command": "tracert {host}",
     "Parameters": [
       {
@@ -1558,6 +1558,74 @@
         "Key": "host",
         "Label": "DNS name",
         "DefaultVal": "www.microsoft.com"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Advanced DNS lookup",
+    "Description": "Query a chosen DNS server for A, AAAA, CNAME, MX, NS, PTR, SOA, SRV or TXT records. Shows the query time. Covers common nslookup and dig lookups.",
+    "Command": "toolkit:dns-query {dnsname} {recordtype} {dnsserver}",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "4.1",
+    "Parameters": [
+      {
+        "Key": "dnsname",
+        "Label": "DNS name or IP address",
+        "DefaultVal": "www.microsoft.com"
+      },
+      {
+        "Key": "recordtype",
+        "Label": "Record type",
+        "DefaultVal": "A"
+      },
+      {
+        "Key": "dnsserver",
+        "Label": "DNS server (blank = default)",
+        "DefaultVal": ""
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "DNS trace from root servers",
+    "Description": "Follow a name from the root servers down to the servers that hold it, like dig +trace. Contacts public DNS servers directly.",
+    "Command": "toolkit:dns-trace {dnsname} {recordtype}",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "4.1",
+    "Parameters": [
+      {
+        "Key": "dnsname",
+        "Label": "DNS name or IP address",
+        "DefaultVal": "example.com"
+      },
+      {
+        "Key": "recordtype",
+        "Label": "Record type",
+        "DefaultVal": "A"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "PathPing packet loss",
+    "Description": "Measure packet loss at each hop to a destination, then look up each host found. A full run can take several minutes. Lower the samples for a quicker check.",
+    "Command": "toolkit:pathping {host} {pathsamples}",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "4.1",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "Target host or IP",
+        "DefaultVal": "127.0.0.1"
+      },
+      {
+        "Key": "pathsamples",
+        "Label": "Samples per host (5-100)",
+        "DefaultVal": "20"
       }
     ]
   },

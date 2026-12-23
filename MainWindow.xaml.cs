@@ -263,6 +263,8 @@ internal static class CommandPlan
         finally { LocalFree(buffer); }
     }
 
+    internal static readonly string[] RecordTypes = ["A", "AAAA", "CNAME", "MX", "NS", "PTR", "SOA", "SRV", "TXT"];
+
     private static bool HostIsValid(string value)
     {
         if (IPAddress.TryParse(value, out _)) return !value.Contains('%');
@@ -274,6 +276,8 @@ internal static class CommandPlan
     internal static string Validate(ToolParameter input, string raw)
     {
         string value = raw.Trim();
+        // A blank DNS server means the default for this PC.
+        if (value.Length == 0 && input.Key.Equals("dnsserver", StringComparison.OrdinalIgnoreCase)) return value;
         if (value.Length == 0) throw new ArgumentException($"Enter a value for {input.Label.TrimEnd(':')}.");
         if (value.Length > 255 || value.Any(char.IsControl))
             throw new ArgumentException($"{input.Label} must fit on one line and be at most 255 characters.");
@@ -298,6 +302,22 @@ internal static class CommandPlan
                 if (value.StartsWith('-') || value.StartsWith('/') || value.IndexOfAny(['*','?','"']) >= 0)
                     throw new ArgumentException("Choose one exact device name without wildcards.");
                 break;
+            case "dnsname":
+                // Service records such as _dmarc and _ldap._tcp start with an underscore.
+                if (!IPAddress.TryParse(value, out _) && !(value.Length <= 253 && value.TrimEnd('.').Split('.').All(part =>
+                    Regex.IsMatch(part, @"\A[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?\z"))))
+                    throw new ArgumentException("Enter a DNS name or IP address without spaces, slashes or switches.");
+                break;
+            case "recordtype":
+                value = value.ToUpperInvariant();
+                if (!RecordTypes.Contains(value))
+                    throw new ArgumentException("Choose a record type: " + string.Join(", ", RecordTypes) + ".");
+                break;
+            case "pathsamples":
+                if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int samples) || samples < 5 || samples > 100)
+                    throw new ArgumentException("Enter 5 to 100 samples per host.");
+                return samples.ToString(CultureInfo.InvariantCulture);
+            case "dnsserver":
             case "host":
             case "computer":
                 if (!HostIsValid(value))
@@ -352,6 +372,7 @@ internal static class CommandPlan
             return [new(Path.Combine(Environment.SystemDirectory,"dism.exe"),["/Online","/Cleanup-Image","/RestoreHealth","/NoRestart"]),
                 new(Path.Combine(Environment.SystemDirectory,"sfc.exe"),["/scannow"])];
         }
+        if (tool.Command == ToolkitActions.TraceRoute) return [ToolkitActions.Trace(tool, values)];
         if (tool.Command == SupportTools.Restart)
             return [new(Path.Combine(Environment.SystemDirectory, "shutdown.exe"),
                 ["/m", @"\\" + SupportTools.Target(values["computer"]), "/r", "/t", values["seconds"]])];
@@ -603,8 +624,8 @@ public partial class MainWindow : Window
         RunButton.Content = tool.OpenWindow ? "Open Window" : "Run Command";
         foreach (var input in tool.Inputs)
         {
-            bool device = input.Key is "adapter" or "printer" && ToolkitActions.IsAction(tool.Command);
-            var row = new StackPanel { Width = device ? 395 : 224, Margin = new Thickness(0, 2, 12, 2) };
+            bool device = input.Key is "adapter" or "printer" or "recordtype" && ToolkitActions.IsAction(tool.Command);
+            var row = new StackPanel { Width = device && input.Key != "recordtype" ? 395 : 224, Margin = new Thickness(0, 2, 12, 2) };
             var box = new TextBox { Text = input.DefaultVal ?? "", Height = 38 };
             AutomationProperties.SetName(box, input.Label);
             box.KeyDown += async (_, key) =>
@@ -653,7 +674,7 @@ public partial class MainWindow : Window
         choose.Content = "Loading…";
         try
         {
-            string[] names = await ToolkitActions.DevicesAsync(key, tool.Command == "toolkit:clear-queue {printer}");
+            string[] names = key == "recordtype" ? CommandPlan.RecordTypes : await ToolkitActions.DevicesAsync(key, tool.Command == "toolkit:clear-queue {printer}");
             if (!choose.IsVisible || _selected != tool || _running) return;
             if (names.Length == 0)
             {

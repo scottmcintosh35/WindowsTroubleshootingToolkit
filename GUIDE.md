@@ -1,10 +1,30 @@
-# Windows Troubleshooting Toolkit 4.0.1
+# Windows Troubleshooting Toolkit 4.1.0
 
-A .NET 10 WPF app for 64-bit Windows. There are 162 tools across 18 categories. Select **All tools** and press Ctrl+F to search the entire list by name, description or command.
+A .NET 10 WPF app for 64-bit Windows. There are 165 tools across 18 categories. Select **All tools** and press Ctrl+F to search the entire list by name, description or command.
 
 ## Starting the toolkit
 
 Extract the portable ZIP into a new folder and launch WindowsTroubleshootingToolkit.exe from there. Keep its runtime files together. The smaller single EXE uses the installed x64 .NET 10 Desktop Runtime. Both have the custom toolbox icon. Drag the divider above Console to resize it or double-click to reset. Windows shortcuts open separately. Their availability depends on Windows features and edition.
+
+## 4.1.0 · DNS and route tools
+
+- **Advanced DNS lookup** under Network Technician queries A, AAAA, CNAME, MX, NS, PTR, SOA, SRV or TXT records. Enter a DNS server to ask it directly or leave the field blank for this PC's default. Entering an IP address with type A or AAAA looks up its name instead. Results come from DNS only, not the hosts file. Time shows how long the reply took. A repeated default lookup can come from this PC's DNS cache.
+- **DNS trace from root servers** follows a name from the root servers to the servers that hold it, similar to dig +trace. It contacts public DNS servers directly on port 53 and does not use this PC's DNS settings or cache for the answer. Networks that block or redirect direct DNS can stop the trace. DNSSEC signatures are not checked. It stops at an alias and shows the name to trace next.
+- **PathPing packet loss** measures loss at every hop, then looks up each host. Choose 5 to 100 samples per host. The default of 20 takes about 5 seconds per host after the route is found. Loss that continues to the last hop matters most. PathPing can stop at a router that does not reply, so compare with Trace route.
+- **Trace route** traces by address, then looks up each different host that replied. **Confirmed** means the name leads back to the same address. A name that points elsewhere may be out of date. Many routers have no DNS name, and private addresses usually resolve only on their own network. Selecting Stop Process ends the trace without lookups.
+
+## 4.1.0 · Advanced cleanup
+
+Cleanup now has three tabs. Every removal still starts with a scan, nothing is selected for you, the full list is shown first, and each file is checked again just before it is removed.
+
+- **App caches** cover Chrome, Edge, Firefox and Teams for the current Windows account. Only the cache folders are included. Passwords, cookies, history and bookmarks are kept. The app must be closed. If it is opened during removal, the rest of its cache is left alone.
+- **Windows leftovers** cover update downloads (14+ days), old servicing logs (7+ days) and error reports (30+ days). Update downloads are unavailable while Windows is installing updates or waiting for a restart. Most of these need administrator rights.
+- **Find large and old files** lists the 200 largest files on the system drive, and items in Downloads that are older than 90 days. A folder is listed only when everything in it is that old. These lists are for review. Nothing in them can be removed from the toolkit. A whole-drive search can take a minute.
+- **Profiles and Windows** shows the space used by each user profile and when Windows last loaded it. Sizes for other users need administrator rights. It never deletes a profile.
+- **Hibernation** shows the size of the hibernation file and can turn hibernation off or on as administrator. Turning it off also turns off Fast Startup, and a sleeping laptop whose battery runs out loses unsaved work.
+- **Previous Windows version** appears when Windows.old exists. The toolkit opens Disk Cleanup, where you select Previous Windows installation(s). After that, the PC cannot go back to the earlier version.
+
+If you start the toolkit with a different administrator account, user items and app caches are for that account, not the signed-in user.
 
 ## 4.0.1 · Accuracy and speed
 
@@ -76,9 +96,9 @@ A blocked PowerShell host, restricted event log or CIM class, unsupported firmwa
 
 ## 2.1.0 · Cleanup and storage
 
-Open Cleanup and scan first. Select categories for a full preview, then confirm permanent removal. Only top-level .tmp files and thumbnail databases at least seven days old and .dmp files at least 30 days old in the listed Windows locations qualify. The separate unchecked User Temp option includes files of any type in subfolders when both timestamps are at least seven days old. Directories are never removed. Links, changed files, active locks and protected locations are skipped. Windows folders require elevation. Free space differences include unrelated disk activity. The console receives the summary when the window closes.
+Open Cleanup and scan first. Select categories for a full preview, then confirm permanent removal. For the original temporary file options, only top-level .tmp files and thumbnail databases at least seven days old and .dmp files at least 30 days old in the listed Windows locations qualify. The separate unchecked User Temp option includes files of any type in subfolders when both timestamps are at least seven days old. Directories are never removed. Links, changed files, active locks and protected locations are skipped. Windows folders require elevation. Free space differences include unrelated disk activity. The console receives the summary when the window closes.
 
-Use the Windows buttons for the Recycle Bin (review and empty there), Storage Sense, Optimize Drives and Windows Update Cleanup. For Delivery Optimization choose Storage → Temporary files → Delivery Optimization Files. Availability depends on Windows. Physical disk health remains under Disk & Power.
+On the Profiles and Windows tab, use the Windows buttons for the Recycle Bin (review and empty there), Storage Sense, Optimize Drives and Windows Update Cleanup. For Delivery Optimization choose Storage → Temporary files → Delivery Optimization Files. Availability depends on Windows. Physical disk health remains under Disk & Power.
 
 Analyze folder ranks top-level folders and lists large files. Optional SHA-256 comparison reads candidates of matching size at or above the selected threshold. Results are advisory and never deletable from this view. Skips offline and inaccessible files. Limit 250,000 entries. Large scans can be canceled.
 
@@ -211,7 +231,7 @@ Use a fresh folder. The archive includes the complete project and replaces the f
 ```powershell
 dotnet --list-sdks
 dotnet new wpf --name WindowsTroubleshootingToolkit --no-restore
-Expand-Archive -LiteralPath .\WindowsTroubleshootingToolkit-4.0.1-Source.zip -DestinationPath .\WindowsTroubleshootingToolkit -Force
+Expand-Archive -LiteralPath .\WindowsTroubleshootingToolkit-4.1.0-Source.zip -DestinationPath .\WindowsTroubleshootingToolkit -Force
 Set-Location .\WindowsTroubleshootingToolkit
 dotnet restore
 dotnet build -c Release --no-restore
@@ -298,6 +318,6 @@ The app parses templates before substitution and sends each argument through `Pr
 - `WindowsTroubleshootingToolkit.csproj` contains the WPF, build, resource and publish settings.
 - `App.xaml` and `App.xaml.cs` define application startup.
 - `MainWindow.xaml` and `MainWindow.xaml.cs` contain the complete layout, catalog, validation, execution and process controls.
-- `tools.json` contains all 162 tools.
+- `tools.json` contains all 165 tools.
 
 [Microsoft single-file deployment](https://learn.microsoft.com/dotnet/core/deploying/single-file/overview) · [Windows shutdown options](https://learn.microsoft.com/windows-server/administration/windows-commands/shutdown)

@@ -1,12 +1,12 @@
 <p align="center"><img src="./toolkit-icon.png" width="88" alt="Windows Troubleshooting Toolkit icon"></p>
 
-# Windows Troubleshooting Toolkit 4.0.1
+# Windows Troubleshooting Toolkit 4.1.0
 
-Troubleshoot a Windows PC from one place. Start with a symptom, review the evidence, then open the right tool. The toolkit includes **162 tools across 18 categories**, five diagnostic plans and 14 symptom guides.
+Troubleshoot a Windows PC from one place. Start with a symptom, review the evidence, then open the right tool. The toolkit includes **165 tools across 18 categories**, five diagnostic plans and 14 symptom guides.
 
-**[Download portable Windows x64](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v4.0.1/WindowsTroubleshootingToolkit-4.0.1-Portable-x64.zip)** · [Smaller x64 EXE](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v4.0.1/WindowsTroubleshootingToolkit-4.0.1-x64.exe) · [Release notes and checksums](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/tag/v4.0.1) · [User guide and build instructions](./GUIDE.md)
+**[Download portable Windows x64](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v4.1.0/WindowsTroubleshootingToolkit-4.1.0-Portable-x64.zip)** · [Smaller x64 EXE](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v4.1.0/WindowsTroubleshootingToolkit-4.1.0-x64.exe) · [Release notes and checksums](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/tag/v4.1.0) · [User guide and build instructions](./GUIDE.md)
 
-![Toolkit 4.0 Home with 162 tools, two diagnostic shortcuts and a resizable console](./home.png)
+![Toolkit Home with 165 tools, two diagnostic shortcuts and a resizable console](./home.png)
 
 ## Get started
 
@@ -14,16 +14,17 @@ Troubleshoot a Windows PC from one place. Start with a symptom, review the evide
 2. If upgrading, back up your customized `tools.json` and place a trusted copy beside the new executable before its first launch.
 3. Choose **Diagnose this PC** for a read-only local assessment or **Health check** for a quick six-item snapshot. Choose **Diagnostics** in the sidebar to focus on a symptom.
 
-## What's new in 4.0.1
+## What's new in 4.1.0
 
-- Runs on .NET 10.
-- Event log checks no longer miss disk, app crash or shutdown errors when newer unrelated events fill the log.
-- Office and USB checks finish much faster, and a slow check no longer holds up the others.
-- Idle mapped drives and pending file changes alone no longer raise a warning.
-- Cleanup has an optional scan of all file types in your Temp folder and its subfolders. Files must be at least 7 days old.
-- Guided repair continues to the next step when Windows reports success with a restart required.
-- Clearing a print queue reports any jobs that remain.
-- Built-in tools always load, and `tools.json` now applies your changes on top. Removing an entry from the file no longer hides that tool.
+- **Advanced cleanup** adds Chrome, Edge, Firefox and Teams caches, Windows Update downloads, old servicing logs and error reports. Passwords, cookies, history and bookmarks are kept, and an open app's cache is never touched.
+- **Find large and old files** lists the largest files on the system drive and Downloads older than 90 days, for review only.
+- **Profiles and Windows** shows the size of each user profile and can turn hibernation off or on.
+- **Advanced DNS lookup** lets you choose the record type and server, and shows the query time.
+- **DNS trace from root servers** follows a name down to the servers that hold it, like `dig +trace`.
+- **PathPing packet loss** measures loss at each hop to any host.
+- **Trace route** now looks up each host it finds.
+
+See the [guide](./GUIDE.md) for details and limits, and the [4.0.1 notes](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/tag/v4.0.1) for earlier changes.
 
 ## Screenshots
 
@@ -52,8 +53,8 @@ Compare a direct IP connection with DNS results, gateway replies and a live late
 
 | Cleanup and storage | Maintenance profiles |
 | --- | --- |
-| [![Cleanup scan and file preview controls](./cleanup.png)](./cleanup.png) | [![Local maintenance profile editor](./profiles.png)](./profiles.png) |
-| Preview eligible files before confirming removal. Folder analysis and duplicate comparisons are read-only. | Save a sequence of local tools, review each change and compare health readings before and after a run. |
+| [![Cleanup categories with scan results and a file preview](./cleanup.png)](./cleanup.png) | [![Local maintenance profile editor](./profiles.png)](./profiles.png) |
+| Scan first, choose categories, and review every file before confirming removal. Large file lists, folder analysis and duplicate comparisons are read-only. | Save a sequence of local tools, review each change and compare health readings before and after a run. |
 
 ## Help desk workflow
 

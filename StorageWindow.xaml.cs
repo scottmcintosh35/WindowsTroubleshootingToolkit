@@ -10,6 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
@@ -170,8 +171,8 @@ public partial class MainWindow
 
 public partial class StorageWindow : Window
 {
-    private readonly Dictionary<CheckBox,Area> _areas=[];
-    private readonly Dictionary<Area,List<Candidate>> _scan=[];
+    private readonly Dictionary<CheckBox,CleanupOption> _options=[];
+    private readonly Dictionary<CleanupOption,List<Candidate>> _scan=[];
     private CancellationTokenSource? _job;
     private bool _deleting;
     private readonly bool _admin;
@@ -183,34 +184,127 @@ public partial class StorageWindow : Window
         _admin=admin;
         _preview=preview;
         if(_preview){Clean.Content="Preview only";Summary.Text="Preview mode • removal disabled.";}
-        var user=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var win=Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        foreach(var area in new Area[]{
-            new("User temporary files",Path.Combine(user,"Temp"),"*.tmp",7),
-            new("User Temp including subfolders (all types, 7+ days)",Path.Combine(user,"Temp"),"*",7,Recursive:true),
-            new("Windows temporary files",Path.Combine(win,"Temp"),"*.tmp",7,true),
-            new("Thumbnail cache",Path.Combine(user,@"Microsoft\Windows\Explorer"),"thumbcache_*.db",7),
-            new("Application crash dumps",Path.Combine(user,"CrashDumps"),"*.dmp",30),
-            new("Windows minidumps",Path.Combine(win,"Minidump"),"*.dmp",30,true)})
+        CleanNote.Text=$"Scan first, then select categories. Nothing is selected for you. Locked files are skipped, and app caches need the app closed. "+
+            $"User items are for the Windows account {Environment.UserName}.";
+        LargestButton.Content="Largest files on "+CleanupPlan.SystemDrive.TrimEnd('\\');
+        foreach(var group in CleanupPlan.Options().GroupBy(o=>o.Group))
         {
-            var box=new CheckBox {IsChecked=false,Content=area.Label+(area.Admin?" • Admin":""),Foreground=Foreground,
-                IsEnabled=admin||!area.Admin,ToolTip=$"{area.Folder} • {area.Pattern} • {area.Days}+ days",
-                Margin=new Thickness(0,6,20,6)};
-            box.Click+=(_,_)=>Preview();
-            _areas.Add(box,area);
-            OptionsPanel.Children.Add(box);
+            OptionsPanel.Children.Add(new TextBlock{Text=group.Key,Style=(Style)FindResource("Heading"),Margin=new Thickness(0,8,0,0)});
+            var row=new WrapPanel();
+            OptionsPanel.Children.Add(row);
+            foreach(var option in group)
+            {
+                var box=new CheckBox{Foreground=Foreground,ToolTip=Describe(option),Margin=new Thickness(0,6,20,2)};
+                box.Click+=(_,_)=>Preview();
+                _options.Add(box,option);
+                row.Children.Add(box);
+            }
         }
+        ResetOptions();
         Closing+=(_,e)=>{if(_deleting)e.Cancel=true;else _job?.Cancel();};
     }
 
-    private Candidate[] Selected()=>_areas.Where(a=>a.Key.IsChecked==true && _scan.ContainsKey(a.Value))
-        .SelectMany(a=>_scan[a.Value]).DistinctBy(x=>x.Path,StringComparer.OrdinalIgnoreCase).ToArray();
+    private static string Describe(CleanupOption option)
+    {
+        var folders=option.Areas().Select(a=>$"{a.Folder} • {a.Pattern}"+(a.Days>0?$" • {a.Days}+ days":""));
+        return string.Join("\n",folders.Append(option.Note).Where(x=>x.Length>0).DefaultIfEmpty("Not found on this PC"));
+    }
+
+    // Clears the last scan so nothing stays selected from an older result.
+    private void ResetOptions()
+    {
+        _scan.Clear();
+        Clean.IsEnabled=false;
+        foreach(var (box,option) in _options)
+        {
+            box.IsChecked=false;
+            box.IsEnabled=_admin || !option.Admin;
+            box.Content=option.Label+(option.Admin?" • Admin":"");
+        }
+    }
+
+    private (CleanupOption Option,Candidate File)[] Selected()=>_options.Where(o=>o.Key.IsChecked==true && _scan.ContainsKey(o.Value))
+        .SelectMany(o=>_scan[o.Value].Select(f=>(Option:o.Value,File:f))).DistinctBy(x=>x.File.Path,StringComparer.OrdinalIgnoreCase).ToArray();
     private void Preview()
     {
         var files=Selected();
         Clean.IsEnabled=!_preview && files.Length>0;
-        Summary.Text=$"{files.Length:N0} selected files • estimated {Cleaner.Size(files.Sum(f=>f.Bytes))}";
-        Log.Text=string.Join(Environment.NewLine,files.Select(x=>$"{Cleaner.Size(x.Bytes)}   {x.Path}"));
+        Summary.Text=$"{files.Length:N0} selected files • estimated {Cleaner.Size(files.Sum(f=>f.File.Bytes))}";
+        ShowFiles([..files.OrderByDescending(f=>f.File.Bytes).Select(f=>new FileRow(Cleaner.Size(f.File.Bytes),f.File.Written.ToLocalTime().ToString("d"),f.File.Path))]);
+    }
+
+    private void ShowFiles(List<FileRow> rows)
+    {
+        Files.ItemsSource=rows;
+        Files.Visibility=Visibility.Visible;
+        Log.Visibility=Visibility.Collapsed;
+        Log.Clear();
+        CopyButton.IsEnabled=rows.Count>0;
+    }
+    private void ShowText(string text)
+    {
+        Files.ItemsSource=null;
+        Files.Visibility=Visibility.Collapsed;
+        Log.Visibility=Visibility.Visible;
+        Log.Text=text;
+        CopyButton.IsEnabled=text.Length>0;
+    }
+    private void FileSelected(object sender,SelectionChangedEventArgs e)=>ShowButton.IsEnabled=!_preview && Files.SelectedItems.Count==1;
+    private void CopyList(object sender,RoutedEventArgs e)
+    {
+        var rows=Files.SelectedItems.Count>0?Files.SelectedItems.Cast<FileRow>():Files.Items.Cast<FileRow>();
+        try
+        {
+            Clipboard.SetText(Files.Visibility==Visibility.Visible?string.Join(Environment.NewLine,rows.Select(r=>$"{r.Size}\t{r.Date}\t{r.Path}")):Log.Text);
+            Summary.Text="Copied. The list can contain user and file names.";
+        }
+        catch(ExternalException){Summary.Text="The clipboard is busy. Try again.";}
+    }
+    private void FileOpened(object sender,MouseButtonEventArgs e)
+    {
+        // Ignore double-clicks on the scroll bars.
+        if(e.OriginalSource is FrameworkElement {DataContext:FileRow})ShowInFolder(sender,e);
+    }
+    private void ShowInFolder(object sender,RoutedEventArgs e)
+    {
+        if(_preview || Files.SelectedItem is not FileRow row || Files.SelectedItems.Count!=1)return;
+        // A file name cannot contain a quote, so the path stays one argument.
+        if(!File.Exists(row.Path) && !Directory.Exists(row.Path)){Summary.Text="That item is no longer there.";return;}
+        Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),
+            $"/select,\"{row.Path}\""){UseShellExecute=false})?.Dispose();
+    }
+
+    private async void ViewChanged(object sender,RoutedEventArgs e)
+    {
+        if(SystemView==null || Clean==null || CleanTab==null || FindTab==null || SystemTab==null)return;
+        static Visibility If(bool? on)=>on==true?Visibility.Visible:Visibility.Collapsed;
+        CleanView.Visibility=ScanButton.Visibility=Clean.Visibility=If(CleanTab.IsChecked);
+        FindView.Visibility=If(FindTab.IsChecked);
+        SystemView.Visibility=If(SystemTab.IsChecked);
+        if(SystemTab.IsChecked==true)await ReadWindows();
+    }
+
+    private async Task ReadWindows()
+    {
+        try
+        {
+            var (on,bytes)=CleanupPlan.Hibernation();
+            HibernateText.Text=on
+                ?$"On. The hibernation file uses {Cleaner.Size(bytes)}. Turning it off frees that space, but also turns off Hibernate and Fast Startup."
+                :"Off. Turning it on brings back Hibernate and Fast Startup, and uses several GiB on the system drive.";
+            HibernateButton.Tag=!on;
+            HibernateButton.Content=(on?"Turn off hibernation…":"Turn on hibernation…")+(_admin?"":" • Admin");
+            HibernateButton.IsEnabled=_admin && !_preview;
+            var old=new DirectoryInfo(CleanupPlan.OldWindows);
+            OldButton.Visibility=old.Exists?Visibility.Visible:Visibility.Collapsed;
+            OldButton.IsEnabled=_admin && !_preview;
+            if(!old.Exists){OldText.Text="None found on this PC.";return;}
+            OldText.Text=$"{old.FullName} from {old.CreationTime:d}. Measuring…";
+            long size=await Task.Run(()=>CleanupPlan.Measure(old.FullName,default));
+            OldText.Text=$"{old.FullName} from {old.CreationTime:d} uses at least {Cleaner.Size(size)}. Windows normally removes it by itself after about 10 days."+
+                (_admin?"":" Removing it needs administrator rights.");
+        }
+        catch(Exception ex){HibernateText.Text="Could not read Windows storage details. "+ex.Message;}
     }
 
     private async Task Busy(Func<CancellationToken,Task> action)
@@ -222,73 +316,142 @@ public partial class StorageWindow : Window
         Cancel.IsEnabled=!_deleting;
         Clean.IsEnabled=false;
         try { await action(token.Token); }
-        catch(OperationCanceledException){_scan.Clear();Summary.Text="Scan canceled. Scan again to continue.";}
-        catch(Exception ex){Summary.Text="Operation incomplete.";Log.Text=ex.Message;}
+        catch(OperationCanceledException){ResetOptions();ShowText("");Summary.Text="Canceled. Nothing was removed.";}
+        catch(Exception ex){Summary.Text="Operation incomplete.";ShowText(ex.Message);}
         finally{_job=null;Commands.IsEnabled=true;Cancel.IsEnabled=false;_deleting=false;}
     }
     private void CancelJob(object sender,RoutedEventArgs e)=>_job?.Cancel();
-    private async void ScanClick(object sender,RoutedEventArgs e)
-    {
-        await Busy(async token=>{
-            _scan.Clear();
-            foreach(var (check,a) in _areas){check.IsChecked=false;check.Content=a.Label+(a.Admin?" • Admin":"");}
-            Log.Clear();Summary.Text="Checking eligible files…";
-            foreach(var (box,area) in _areas)
+    private async void ScanClick(object sender,RoutedEventArgs e)=>await ScanAll();
+    internal Task ScanAll()=>Busy(async token=>{
+        ResetOptions();
+        ShowText("");
+        foreach(var (box,option) in _options)
+        {
+            if(option.Admin && !_admin)continue;
+            Summary.Text="Checking "+option.Label+"…";
+            try
             {
-                box.IsChecked=false;
-                if(area.Admin && !_admin)continue;
-                try
+                if(await Task.Run(()=>CleanupPlan.Blocker(option),token) is string reason)
                 {
-                    var files=await Task.Run(()=>Cleaner.Scan(area,token),token);
-                    _scan[area]=files;
-                    box.Content=$"{area.Label} • {files.Count} / {Cleaner.Size(files.Sum(f=>f.Bytes))}";
+                    long size=await Task.Run(()=>CleanupPlan.Estimate(option,token),token);
+                    box.Content=$"{option.Label} • {(size>0?$"up to {Cleaner.Size(size)} • ":"")}{reason}";
+                    box.IsEnabled=false;
+                    continue;
                 }
-                catch(Exception ex) when(ex is not OperationCanceledException){box.Content=area.Label+" • unavailable";}
+                var files=await Task.Run(()=>CleanupPlan.Scan(option,token),token);
+                if(files==null){box.Content=option.Label+" • not found";box.IsEnabled=false;continue;}
+                _scan[option]=files;
+                box.Content=$"{option.Label} • {files.Count:N0} / {Cleaner.Size(files.Sum(f=>f.Bytes))}";
             }
-            Summary.Text=$"Eligible • {Cleaner.Size(_scan.Values.SelectMany(x=>x).DistinctBy(x=>x.Path,StringComparer.OrdinalIgnoreCase).Sum(x=>x.Bytes))}. Select categories to review.";
-        });
-    }
+            catch(Exception ex) when(ex is not OperationCanceledException){box.Content=option.Label+" • unavailable";box.IsEnabled=false;}
+        }
+        Summary.Text=$"Eligible • {Cleaner.Size(_scan.Values.SelectMany(x=>x).DistinctBy(x=>x.Path,StringComparer.OrdinalIgnoreCase).Sum(x=>x.Bytes))}. Select categories to review.";
+    });
+
     private async void CleanClick(object sender,RoutedEventArgs e)
     {
         var files=Selected();
-        if(_preview || files.Length==0 || MessageBox.Show(this,$"Permanently remove the {files.Length} listed files ({Cleaner.Size(files.Sum(f=>f.Bytes))})?\n\nThis bypasses the Recycle Bin. You cannot undo this action.",
+        string notes=string.Join("\n",files.Select(f=>f.Option).Distinct().Where(o=>o.Note.Length>0).Select(o=>$"{o.Label}: {o.Note}"));
+        if(_preview || files.Length==0 || MessageBox.Show(this,$"Permanently remove the {files.Length:N0} listed files ({Cleaner.Size(files.Sum(f=>f.File.Bytes))})?\n\n"+
+            (notes.Length>0?notes+"\n\n":"")+"This bypasses the Recycle Bin. You cannot undo this action.",
             "Confirm cleanup",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         _deleting=true;
         await Busy(async _=>{
             Summary.Text="Rechecking files and removing approved items…";
-            Report=await Task.Run(()=>{
-                var sb=new StringBuilder("Cleanup results • logical file sizes and observed free space\r\n");
-                foreach(var group in files.GroupBy(f=>Path.GetPathRoot(f.Path)!))
-                {
-                    var drive=new DriveInfo(group.Key);
-                    long before=drive.AvailableFreeSpace;
-                    var done=group.Where(Cleaner.Remove).ToArray();
-                    long after=drive.AvailableFreeSpace;
-                    sb.AppendLine($"{group.Key}  {done.Length} removed • {group.Count()-done.Length} skipped • {Cleaner.Size(done.Sum(x=>x.Bytes))} removed");
-                    sb.AppendLine($"Free before {Cleaner.Size(before)} • after {Cleaner.Size(after)} • change {Cleaner.Size(after-before)}");
-                }
-                return sb.ToString();
-            });
-            _scan.Clear();
-            foreach(var (box,a) in _areas){box.IsChecked=false;box.Content=a.Label;}
-            Log.Text=Report;Summary.Text="Finished • scan again before another cleanup.";
+            Report=await Task.Run(()=>RemoveAll(files));
+            ResetOptions();
+            ShowText(Report);Summary.Text="Finished • scan again before another cleanup.";
         });
     }
+
+    internal static string RemoveAll((CleanupOption Option,Candidate File)[] files)
+    {
+        var sb=new StringBuilder("Cleanup results • logical file sizes and observed free space\r\n");
+        var drives=files.Select(f=>Path.GetPathRoot(f.File.Path)!).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(d=>(Name:d,Before:new DriveInfo(d).AvailableFreeSpace)).ToArray();
+        foreach(var group in files.GroupBy(f=>f.Option))
+        {
+            var items=group.Select(f=>f.File).ToArray();
+            var (done,stopped)=CleanupPlan.Remove(group.Key,items);
+            sb.AppendLine($"{group.Key.Label}  {done.Count:N0} removed • {items.Length-done.Count:N0} skipped • {Cleaner.Size(done.Sum(x=>x.Bytes))} removed"+
+                (stopped==null?"":$" • stopped: {stopped}"));
+        }
+        foreach(var (name,before) in drives)
+        {
+            long after=new DriveInfo(name).AvailableFreeSpace;
+            sb.AppendLine($"{name}  Free before {Cleaner.Size(before)} • after {Cleaner.Size(after)} • change {Cleaner.Size(after-before)}");
+        }
+        return sb.ToString();
+    }
+
+    private bool ReadLimit(out long bytes)
+    {
+        bool valid=int.TryParse(Limit.Text,out int mb) && mb is >=1 and <=1000000;
+        bytes=(long)mb<<20;
+        if(!valid)Summary.Text="Enter 1 to 1,000,000 MiB.";
+        return valid;
+    }
+    // Shows a review list. These rows are never offered for removal.
+    internal Task Review(string busy,Func<CancellationToken,List<FileRow>> read,Func<List<FileRow>,string> summary)=>Busy(async token=>{
+        ResetOptions();
+        ShowText("");
+        Summary.Text=busy;
+        var rows=await Task.Run(()=>read(token),token);
+        ShowFiles(rows);
+        Summary.Text=summary(rows);
+    });
+    private async void LargestClick(object sender,RoutedEventArgs e)
+    {
+        if(!ReadLimit(out long bytes))return;
+        await Review("Finding the largest files • read only • this can take a minute…",t=>CleanupPlan.Largest(CleanupPlan.SystemDrive,bytes,200,t),
+            r=>$"{r.Count} largest files{(r.Count==200?" (first 200)":"")} • review only"+(_admin?"":" • folders you cannot open are skipped"));
+    }
+    private async void DownloadsClick(object sender,RoutedEventArgs e)=>
+        await Review("Checking Downloads • read only…",t=>CleanupPlan.OldItems(CleanupPlan.Downloads(),90,t),
+            r=>$"{r.Count} old items in Downloads for {Environment.UserName} • review only");
+    private async void ProfilesClick(object sender,RoutedEventArgs e)=>
+        await Review("Measuring user profiles • read only…",t=>CleanupPlan.Users(_admin,t),r=>$"{r.Count} user profiles • size, last loaded, folder • review only");
+
     private async void AnalyzeClick(object sender,RoutedEventArgs e)
     {
-        if(!int.TryParse(Limit.Text,out int mb)||mb<1||mb>1000000){Summary.Text="Enter 1 to 1,000,000 MiB.";return;}
+        if(!ReadLimit(out long bytes))return;
         var dialog=new OpenFolderDialog { Title="Choose a local folder for read-only analysis" };
         if(dialog.ShowDialog(this)!=true)return;
         var root=dialog.FolderName;
         bool hash=Duplicates.IsChecked==true;
         await Busy(async token=>{
-            _scan.Clear();
-            foreach(var (box,a) in _areas){box.IsChecked=false;box.Content=a.Label;}
+            ResetOptions();
             Summary.Text="Analyzing • no files will be removed.";
-            Log.Clear();
-            Log.Text=await Task.Run(()=>Cleaner.Analyze(root,(long)mb<<20,hash,token),token);
+            ShowText("");
+            ShowText(await Task.Run(()=>Cleaner.Analyze(root,bytes,hash,token),token));
             Summary.Text="Folder analysis • "+root;
         });
+    }
+
+    private async void HibernateClick(object sender,RoutedEventArgs e)
+    {
+        bool on=HibernateButton.Tag is true;
+        if(_preview || !_admin || MessageBox.Show(this,on?"Turn on hibernation? Windows will create its hibernation file again."
+            :"Turn off hibernation?\n\nThis also turns off Fast Startup, so starting this PC may take longer. A sleeping laptop whose battery runs out will lose unsaved work.\n\nYou can turn it back on here.",
+            "Hibernation",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        await Busy(async _=>{
+            Cancel.IsEnabled=false;
+            await Task.Run(()=>CleanupPlan.SetHibernation(on));
+            string result=$"Hibernation turned {(on?"on":"off")}.";
+            Report=(Report==null?"":Report+"\r\n")+result;
+            Summary.Text=result;
+        });
+        await ReadWindows();
+    }
+
+    // Windows owns these files, so its own cleanup removes them. The user makes the final choice there.
+    private void OldWindowsClick(object sender,RoutedEventArgs e)
+    {
+        if(_preview || !_admin || MessageBox.Show(this,"After the previous Windows version is removed, this PC cannot go back to it. Any personal files left in Windows.old are removed too.\n\n"+
+            "Disk Cleanup will open. Select \"Previous Windows installation(s)\", review the other choices, then select OK.\n\nOpen Disk Cleanup?",
+            "Previous Windows version",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        try{Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"cleanmgr.exe"),"/d "+CleanupPlan.SystemDrive.TrimEnd('\\')){UseShellExecute=true})?.Dispose();}
+        catch(Exception ex){MessageBox.Show(this,ex.Message,Title);}
     }
     private void OpenNative(object sender,RoutedEventArgs e)
     {
@@ -300,6 +463,7 @@ public partial class StorageWindow : Window
                 "bin"=>new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe"),"shell:RecycleBinFolder"),
                 "opt"=>new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"dfrgui.exe")),
                 "cleanup"=>new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"cleanmgr.exe")),
+                "profiles"=>new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"SystemPropertiesAdvanced.exe")),
                 "cache"=>new ProcessStartInfo("ms-settings:storagesense"),
                 _=>new ProcessStartInfo("ms-settings:storagepolicies")
             };

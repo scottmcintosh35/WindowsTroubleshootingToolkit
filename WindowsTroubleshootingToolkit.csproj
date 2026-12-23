@@ -8,7 +8,7 @@
     <RootNamespace>WindowsTroubleshootingToolkit</RootNamespace>
     <AssemblyName>WindowsTroubleshootingToolkit</AssemblyName>
     <Product>Windows Troubleshooting Toolkit</Product>
-    <Version>4.0.1</Version>
+    <Version>4.1.0</Version>
     <ApplicationIcon>Toolkit.ico</ApplicationIcon>
     <PlatformTarget>x64</PlatformTarget>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
@@ -18,6 +18,7 @@
   <ItemGroup>
     <Compile Remove="Tests/**/*.cs" />
     <EmbeddedResource Include="ServiceActions.ps1" LogicalName="Toolkit.ServiceActions.ps1"/>
+    <EmbeddedResource Include="NetworkActions.ps1" LogicalName="Toolkit.NetworkActions.ps1"/>
     <Resource Include="Toolkit.ico"/>
     <EmbeddedResource Include="Dx*.ps1" LogicalName="Toolkit.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Inventory.ps1" LogicalName="Toolkit.Inventory.ps1"/>

@@ -1,29 +1,84 @@
 <Window x:Class="WindowsTroubleshootingToolkit.StorageWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Cleanup and storage" Width="910" Height="760" MinWidth="630" MinHeight="540" WindowStartupLocation="CenterOwner" Icon="Toolkit.ico" FontFamily="Segoe UI" FontSize="14" Foreground="#F3F6FA" Background="#10151D">
- <Window.Resources><ResourceDictionary Source="Theme.xaml"/></Window.Resources>
+ Title="Cleanup and storage" Width="960" Height="800" MinWidth="630" MinHeight="540" WindowStartupLocation="CenterOwner" Icon="Toolkit.ico" FontFamily="Segoe UI" FontSize="14" Foreground="#F3F6FA" Background="#10151D">
+ <Window.Resources><ResourceDictionary>
+  <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="Theme.xaml"/></ResourceDictionary.MergedDictionaries>
+  <Style x:Key="Small" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Margin" Value="0,0,6,5"/><Setter Property="Padding" Value="10,6"/></Style>
+  <Style x:Key="Heading" TargetType="TextBlock"><Setter Property="Margin" Value="0,12,0,7"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#87D3FF"/></Style>
+  <Style x:Key="Note" TargetType="TextBlock"><Setter Property="Margin" Value="0,0,0,8"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="#C6D6E6"/></Style>
+ </ResourceDictionary></Window.Resources>
  <Grid Margin="22"><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 <DockPanel>
- <ScrollViewer DockPanel.Dock="Top" MaxHeight="354" VerticalScrollBarVisibility="Auto">
- <StackPanel Name="Commands">
- <DockPanel><Button Content="Scan for cleanup" DockPanel.Dock="Right" Click="ScanClick" Style="{StaticResource Primary}"/>
+ <StackPanel Name="Commands" DockPanel.Dock="Top">
+ <DockPanel><Button Name="ScanButton" Content="Scan for cleanup" DockPanel.Dock="Right" Click="ScanClick" Style="{StaticResource Primary}"/>
  <TextBlock FontSize="23" FontWeight="SemiBold" Text="Cleanup and storage"/></DockPanel>
- <TextBlock Margin="0,6,0,10" Foreground="#C6D6E6" TextWrapping="Wrap" Text="Scan first, then select categories. The optional recursive Temp scan includes all file types. Both dates must be at least 7 days old (30 for dumps). Locked files are skipped."/>
- <Border Background="#1C2634" Padding="14,8" CornerRadius="9"><WrapPanel Name="OptionsPanel"/></Border>
- <TextBlock Text="Read-only folder analysis" Margin="0,14,0,7" FontWeight="SemiBold" Foreground="#87D3FF"/>
- <WrapPanel>
- <TextBox Name="Limit" Width="82" Text="100" AutomationProperties.Name="Minimum file size in MiB"/>
- <TextBlock Text="MiB or larger" Margin="8,0,20,0" VerticalAlignment="Center"/>
- <CheckBox Name="Duplicates" Content="Find duplicates" VerticalAlignment="Center" Foreground="White" Margin="0,0,15,0"/>
- <Button Content="Analyze folder…" Click="AnalyzeClick"/>
+ <WrapPanel Margin="0,8,0,8">
+  <RadioButton Name="CleanTab" GroupName="View" Style="{StaticResource Category}" Content="Clean up" IsChecked="True" Checked="ViewChanged"/>
+  <RadioButton Name="FindTab" GroupName="View" Style="{StaticResource Category}" Content="Find large and old files" Checked="ViewChanged"/>
+  <RadioButton Name="SystemTab" GroupName="View" Style="{StaticResource Category}" Content="Profiles and Windows" Checked="ViewChanged"/>
  </WrapPanel>
- <TextBlock Text="Review in Windows" Margin="0,14,0,7" FontWeight="SemiBold" Foreground="#87D3FF"/>
- <WrapPanel><Button Tag="bin" Click="OpenNative" Content="Recycle Bin" Margin="0,0,6,5" Padding="10,6"/><Button Tag="cleanup" Click="OpenNative" Content="Update cleanup" Margin="0,0,6,5" Padding="10,6"/><Button Tag="cache" Click="OpenNative" Content="Delivery Optimization" Margin="0,0,6,5" Padding="10,6"/><Button Tag="opt" Click="OpenNative" Content="Optimize drives" Margin="0,0,6,5" Padding="10,6"/><Button Tag="sense" Click="OpenNative" Content="Storage Sense" Margin="0,0,6,5" Padding="10,6"/></WrapPanel>
- </StackPanel></ScrollViewer>
+ <ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto"><Grid>
+  <StackPanel Name="CleanView">
+   <TextBlock Name="CleanNote" Style="{StaticResource Note}"/>
+   <Border Background="#1C2634" Padding="14,4,14,10" CornerRadius="9"><StackPanel Name="OptionsPanel"/></Border>
+  </StackPanel>
+  <StackPanel Name="FindView" Visibility="Collapsed">
+   <TextBlock Style="{StaticResource Note}" Text="For review only. Nothing here is removed. A large or old file can still be needed, so check with its owner first."/>
+   <WrapPanel>
+    <TextBox Name="Limit" Width="82" Text="100" Margin="0,0,0,5" AutomationProperties.Name="Minimum file size in MiB"/>
+    <TextBlock Text="MiB or larger" Margin="8,0,20,5" VerticalAlignment="Center"/>
+    <Button Name="LargestButton" Style="{StaticResource Small}" Click="LargestClick"/>
+    <Button Style="{StaticResource Small}" Content="Downloads older than 90 days" Click="DownloadsClick"/>
+   </WrapPanel>
+   <TextBlock Text="Folder analysis" Style="{StaticResource Heading}"/>
+   <WrapPanel>
+    <Button Style="{StaticResource Small}" Content="Analyze folder…" Click="AnalyzeClick"/>
+    <CheckBox Name="Duplicates" Content="Find duplicates" VerticalAlignment="Center" Foreground="White" Margin="6,0,15,5"/>
+   </WrapPanel>
+  </StackPanel>
+  <StackPanel Name="SystemView" Visibility="Collapsed">
+   <TextBlock Text="User profiles" Style="{StaticResource Heading}" Margin="0,2,0,7"/>
+   <TextBlock Style="{StaticResource Note}" Text="Shows the space each user takes and when Windows last loaded the profile. Sizes for other users need administrator rights. Cloud-only files are not counted."/>
+   <WrapPanel><Button Style="{StaticResource Small}" Content="Show profile sizes" Click="ProfilesClick"/><Button Style="{StaticResource Small}" Tag="profiles" Content="Manage in Windows" Click="OpenNative"/></WrapPanel>
+   <TextBlock Text="Hibernation" Style="{StaticResource Heading}"/>
+   <TextBlock Name="HibernateText" Style="{StaticResource Note}"/>
+   <WrapPanel><Button Name="HibernateButton" Style="{StaticResource Small}" Click="HibernateClick"/></WrapPanel>
+   <TextBlock Text="Previous Windows version" Style="{StaticResource Heading}"/>
+   <TextBlock Name="OldText" Style="{StaticResource Note}"/>
+   <WrapPanel><Button Name="OldButton" Style="{StaticResource Small}" Content="Remove with Disk Cleanup…" Click="OldWindowsClick" Visibility="Collapsed"/></WrapPanel>
+   <TextBlock Text="Review in Windows" Style="{StaticResource Heading}"/>
+   <WrapPanel><Button Tag="bin" Click="OpenNative" Content="Recycle Bin" Style="{StaticResource Small}"/><Button Tag="cleanup" Click="OpenNative" Content="Update cleanup" Style="{StaticResource Small}"/><Button Tag="cache" Click="OpenNative" Content="Delivery Optimization" Style="{StaticResource Small}"/><Button Tag="opt" Click="OpenNative" Content="Optimize drives" Style="{StaticResource Small}"/><Button Tag="sense" Click="OpenNative" Content="Storage Sense" Style="{StaticResource Small}"/></WrapPanel>
+  </StackPanel>
+ </Grid></ScrollViewer>
+ </StackPanel>
  <TextBlock Name="Summary" Text="Select Scan for cleanup to estimate recoverable space." DockPanel.Dock="Top" Margin="0,12" AutomationProperties.LiveSetting="Polite" TextTrimming="CharacterEllipsis"/>
- <TextBox Name="Log" IsReadOnly="True" IsUndoEnabled="False" FontFamily="Consolas" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="File preview and results"/>
+ <Grid>
+  <TextBox Name="Log" IsReadOnly="True" IsUndoEnabled="False" FontFamily="Consolas" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="Results"/>
+  <ListBox Name="Files" Visibility="Collapsed" SelectionMode="Extended" Background="#121922" Foreground="#F3F6FA" BorderBrush="#323B49" Padding="6"
+   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+   AutomationProperties.Name="File preview and results" SelectionChanged="FileSelected" MouseDoubleClick="FileOpened">
+   <ListBox.Resources><SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#121922"/></ListBox.Resources>
+   <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+     <Border Name="Row" Padding="6,3" CornerRadius="5" Background="Transparent" BorderThickness="1" BorderBrush="Transparent"><ContentPresenter/></Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="#1C2634"/></Trigger>
+      <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="#1A354A"/></Trigger>
+      <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="#FFE08C"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+   </Style></ListBox.ItemContainerStyle>
+   <ListBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal">
+    <TextBlock Text="{Binding Size}" Width="105" TextAlignment="Right"/>
+    <TextBlock Text="{Binding Date}" Width="105" Margin="16,0,0,0" Foreground="#ABB7CA"/>
+    <TextBlock Text="{Binding Path}"/>
+   </StackPanel></DataTemplate></ListBox.ItemTemplate>
+  </ListBox>
+ </Grid>
 </DockPanel>
 <DockPanel Grid.Row="1" Margin="0,12,0,0">
  <Button DockPanel.Dock="Right" IsEnabled="False" Content="Remove selected…" Name="Clean" Click="CleanClick" Foreground="#FFBFBD"/>
- <Button Name="Cancel" Click="CancelJob" Content="Cancel scan" IsEnabled="False" HorizontalAlignment="Left"/>
+ <WrapPanel><Button Name="Cancel" Click="CancelJob" Content="Cancel scan" IsEnabled="False" Margin="0,0,8,0"/>
+ <Button Name="CopyButton" Click="CopyList" Content="Copy list" IsEnabled="False" Margin="0,0,8,0"/>
+ <Button Name="ShowButton" Click="ShowInFolder" Content="Show in folder" IsEnabled="False"/></WrapPanel>
 </DockPanel></Grid>
 </Window>

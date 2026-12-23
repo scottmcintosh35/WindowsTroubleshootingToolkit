@@ -135,6 +135,9 @@ internal static class FieldActions
              catch{"$s   $($_.Exception.Message)"}
             }
             """),
+        ["toolkit:dns-query {dnsname} {recordtype} {dnsserver}"] = new(false, false, "Invoke-DnsQuery"),
+        ["toolkit:dns-trace {dnsname} {recordtype}"] = new(false, false, "Invoke-DnsTrace"),
+        ["toolkit:pathping {host} {pathsamples}"] = new(false, false, "Invoke-PathPing"),
         ["toolkit:loss-test {host}"] = new(false, true, """
             & (Join-Path ([Environment]::SystemDirectory) 'ping.exe') -n 20 -w 1500 $env:WTK_host
             exit $LASTEXITCODE

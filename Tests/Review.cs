@@ -40,7 +40,7 @@ public partial class MainWindow
             var app=new App { ShutdownMode=ShutdownMode.OnExplicitShutdown };
             var defaults=Catalog.Defaults();
             var stock=Catalog.Parse(defaults);
-            Check(stock.Count==162 && stock.Take(105).All(t=>t.AddedIn!="1.6"),"catalog");
+            Check(stock.Count==165 && stock.Take(105).All(t=>t.AddedIn!="1.6"),"catalog");
             foreach(var t in stock.Skip(105).Take(9))
             {
                 var step=CommandPlan.Build(t,new System.Collections.Generic.Dictionary<string,string>()).Single();
@@ -52,16 +52,16 @@ public partial class MainWindow
             Check(Maintenance.Change(new CommandStep("DISM.exe",["/Online","/Cleanup-Image","/RestoreHealth"])),"resolved policy");
             Check(stock.Where(t=>t.Command.StartsWith("shutdown")).All(t=>t.Confirm && t.NeedsAdmin),"remote guards");
             var old=JsonSerializer.Serialize(stock.Take(105)).Replace("Ping a device","Custom ping");
-            Check(!File.Exists(Catalog.Location) && Catalog.Load(defaults,out _).Count==162 && !File.Exists(Catalog.Location),"first launch without catalog write");
+            Check(!File.Exists(Catalog.Location) && Catalog.Load(defaults,out _).Count==165 && !File.Exists(Catalog.Location),"first launch without catalog write");
             File.WriteAllText(Catalog.Location,defaults);
             Check(Catalog.Load(defaults.Replace("Ping a device","Updated ping"),out _)[0].Label=="Updated ping","old full copy inherits update");
             File.WriteAllText(Catalog.Location,"{");
-            Check(Catalog.Startup(defaults,out var warning).Count==162 && warning!.Contains("Cannot load") && File.ReadAllText(Catalog.Location)=="{","invalid catalog preserved");
+            Check(Catalog.Startup(defaults,out var warning).Count==165 && warning!.Contains("Cannot load") && File.ReadAllText(Catalog.Location)=="{","invalid catalog preserved");
             try
             {
                 File.WriteAllText(Catalog.Location,old);
                 var upgraded=Catalog.Load(defaults,out var notice);
-                Check(upgraded.Count==162 && upgraded[0].Label=="Custom ping" && notice!=null &&
+                Check(upgraded.Count==165 && upgraded[0].Label=="Custom ping" && notice!=null &&
                     File.ReadAllText(Catalog.Location)==old,"non-destructive upgrade");
             }
             finally { File.WriteAllText(Catalog.Location,defaults); }
@@ -136,7 +136,7 @@ public partial class MainWindow
             Check(w.ConsoleBox.Text.Length<=500000,"bounded console");
             Check(InventoryReport.Build([new InventoryRow("Test","Input","=1+2")],null,DateTimeOffset.UtcNow,null,false)
                 .Contains("'=1+2"),"inventory CSV formula guard");
-            Check(Catalog.Parse(defaults).Select(t=>t.Id).Distinct().Count()==162,"unique stock IDs");
+            Check(Catalog.Parse(defaults).Select(t=>t.Id).Distinct().Count()==165,"unique stock IDs");
             var storage=new StorageWindow(false);
             Render(storage,840,670,"cleanup");
             Check(!storage.Clean.IsEnabled,"cleanup starts locked");
@@ -173,6 +173,25 @@ public partial class MainWindow
                         throw new Exception("Confirmation bypass"); } catch(InvalidDataException){}
                 }
             }
+            var trace=stock.Single(t=>t.Label=="Trace route");
+            Check(Catalog.Parse(new StreamReader(typeof(Catalog).Assembly.GetManifestResourceStream("Toolkit.CatalogV4.json")!).ReadToEnd())
+                .Single(t=>t.Label=="Trace route").Id==trace.Id,"trace favorites survive upgrade");
+            var hop=CommandPlan.Build(trace,new System.Collections.Generic.Dictionary<string,string>{["host"]="example.test"}).Single();
+            Check(hop.Fields!["host"]=="example.test" && !hop.Arguments.Any(x=>x.Contains("example.test")) && hop.Preview.Contains("example.test"),"trace input stays out of script");
+            try{CommandPlan.Build(trace,new System.Collections.Generic.Dictionary<string,string>{["host"]="a;b"});throw new Exception("Bad trace host");}catch(ArgumentException){}
+            var lookup=stock.Single(t=>t.Label=="Advanced DNS lookup");
+            string Field(string key,string text)=>CommandPlan.Validate(lookup.Inputs.Single(x=>x.Key==key),text);
+            Check(Field("dnsname","_dmarc.example.com")=="_dmarc.example.com" && Field("dnsname","_ldap._tcp.dc._msdcs.example.com").Length>0 &&
+                Field("dnsname","2001:db8::1").Length>0 && Field("recordtype"," mx ")=="MX" && Field("dnsserver"," ")=="" && Field("dnsserver","8.8.8.8")=="8.8.8.8","DNS lookup inputs");
+            foreach(var (key,text) in new[]{("dnsname",""),("dnsname","-type=any"),("dnsname","a b"),("dnsname","a;b"),("recordtype","ANYTHING"),("recordtype",""),("dnsserver","/x"),("dnsserver","1.1.1.1;b")})
+                try{Field(key,text);throw new Exception("Accepted "+key+" "+text);}catch(ArgumentException){}
+            Check(true,"unsafe DNS inputs refused");
+            var ping=stock.Single(t=>t.Label=="PathPing packet loss").Inputs[1];
+            Check(CommandPlan.Validate(ping," 5 ")=="5" && CommandPlan.Validate(ping,"100")=="100","PathPing samples");
+            foreach(var text in new[]{"4","101","-n","5 1",""})
+                try{CommandPlan.Validate(ping,text);throw new Exception("Accepted samples "+text);}catch(ArgumentException){}
+            foreach(var card in additions.Where(t=>t.AddedIn=="4.1"))
+                Check(CommandPlan.Build(card,card.Inputs.ToDictionary(x=>x.Key,x=>x.DefaultVal!)).Single().Arguments.Sum(x=>x.Length+x.Count(c=>c=='"'))<30000,card.Label+" fits the Windows command line");
             var sequence=CommandPlan.Build(stock.Single(t=>t.Command=="toolkit:guided-repair"),new System.Collections.Generic.Dictionary<string,string>());
             Check(sequence.Count==2 && sequence[0].FileName.EndsWith("dism.exe") && sequence[1].FileName.EndsWith("sfc.exe"),"repair order");
             w.ConsoleBox.Clear();
@@ -180,7 +199,7 @@ public partial class MainWindow
             w.Navigate("Home");
             w.Machine.Text="WORKSTATION   /   Windows";
             w.MachineInfo.Text="Storage and uptime available on this PC";
-            w.Append("Loaded 162 tools. Select a card to begin.");
+            w.Append("Loaded 165 tools. Select a card to begin.");
             Render(w,1220,820,"home");
             w.Navigate("Network");
             Check(w.Cards.Items.OfType<Tool>().Any(t=>t.Command.StartsWith("toolkit:subnet")),"network navigation");
@@ -188,7 +207,7 @@ public partial class MainWindow
             w.ToggleMode(w,new RoutedEventArgs());
             Check(w.Cards.Items.OfType<Tool>().All(t=>!t.NeedsAdmin && !t.Confirm),"standard view");
             w.ToggleMode(w,new RoutedEventArgs());
-            Check(w.Cards.Items.Count==162,"technician view");
+            Check(w.Cards.Items.Count==165,"technician view");
             Check(ReleaseMessage("v"+(Version.Parse(BuildInfo.Version).Major+1)+".0.0").Contains("available") && ReleaseMessage("v"+BuildInfo.Version).Contains("No newer"),"offline version comparisons");
             Check(Ticket(snap,"Test Org",true).Contains(Environment.MachineName) && Ticket(snap,"Test Org",true).Contains("Test Org"),"ticket preview");
             var custom=Catalog.Parse(old)[0];
@@ -386,6 +405,7 @@ public partial class MainWindow
             var moved=Path.GetDirectoryName(found[0].Path)!;
             Directory.Move(moved,moved+"-moved");
             Check(!Cleaner.Remove(found[0]) && Cleaner.Remove(found.First(x=>Path.GetDirectoryName(x.Path)!=moved)),"removal rechecks folders after scan");
+            CleanupChecks(sandbox);
             int active=0,peak=0;
             object gate=new();
             var local=DiagnosticEngine.RunLocalGroups(RoutePlan.All[0],default,async (group,key,ct)=>{
@@ -432,5 +452,129 @@ public partial class MainWindow
             return 0;
         }
         catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
+    }
+
+    // Uses made-up app folders under the test folder. Real browser, Teams and Windows files are never touched.
+    private static void CleanupChecks(string sandbox)
+    {
+        var root=Directory.CreateDirectory(Path.Combine(sandbox,"pc")).FullName;
+        string user=Path.Combine(root,"local"),roaming=Path.Combine(root,"roaming"),win=Path.Combine(root,"win"),shared=Path.Combine(root,"shared");
+        var old=DateTime.UtcNow.AddDays(-40);
+        string Put(string folder,string path,bool aged=false,int size=10)
+        {
+            var file=Path.Combine(folder,path);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllBytes(file,new byte[size]);
+            if(aged){File.SetCreationTimeUtc(file,old);File.SetLastWriteTimeUtc(file,old);}
+            return file;
+        }
+        const string chrome=@"Google\Chrome\User Data\",teams=@"Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams\EBWebView\";
+        string[] keep=[Put(user,chrome+@"Default\Network\Cookies"),Put(user,chrome+@"Default\History"),Put(user,chrome+@"Default\Login Data"),
+            Put(user,chrome+@"Default\Bookmarks"),Put(user,chrome+@"Default\Service Worker\CacheStorage\x"),Put(user,chrome+@"System Profile\Cache\x"),
+            Put(user,@"Mozilla\Firefox\Profiles\a.default\places.sqlite"),Put(user,teams+@"WV2Profile_tfw\Network\Cookies"),
+            Put(roaming,@"Microsoft\Teams\Cookies"),Put(win,@"Logs\CBS\CBS.log",true),Put(win,@"Logs\CBS\CbsPersist_new.log"),
+            Put(win,@"SoftwareDistribution\Download\new.cab"),Put(win,@"SoftwareDistribution\DataStore\DataStore.edb",true),Put(user,@"Microsoft\Windows\WER\ReportQueue\a\new.wer")];
+        string[] chromeFiles=[Put(user,chrome+@"Default\Cache\Cache_Data\f_1"),Put(user,chrome+@"Profile 1\Code Cache\js\x"),Put(user,chrome+@"Default\GPUCache\data_0")];
+        var remove=new System.Collections.Generic.Dictionary<string,string[]>{
+            ["Chrome cache"]=chromeFiles,
+            ["Firefox cache"]=[Put(user,@"Mozilla\Firefox\Profiles\a.default\cache2\entries\A")],
+            ["Teams cache"]=[Put(user,teams+@"WV2Profile_tfw\Cache\Cache_Data\f"),Put(roaming,@"Microsoft\Teams\Cache\f")],
+            ["Windows Update downloads (14+ days)"]=[Put(win,@"SoftwareDistribution\Download\a\old.cab",true)],
+            ["Old servicing logs (7+ days)"]=[Put(win,@"Logs\CBS\CbsPersist_old.cab",true)],
+            ["My error reports (30+ days)"]=[Put(user,@"Microsoft\Windows\WER\ReportArchive\a\Report.wer",true)],
+            ["Windows error reports (30+ days)"]=[Put(shared,@"Microsoft\Windows\WER\ReportQueue\a\Report.wer",true)]};
+        var options=CleanupPlan.Options(user,roaming,win,shared);
+        CleanupOption Option(string label)=>options.Single(o=>o.Label==label);
+        Check(options.Length==14 && options.Select(o=>o.Label).Distinct().Count()==14,"cleanup options");
+        var (running,restart)=(CleanupPlan.Running,CleanupPlan.RestartPending);
+        try
+        {
+            CleanupPlan.Running=_=>false;CleanupPlan.RestartPending=()=>false;
+            foreach(var (label,files) in remove)
+                Check(CleanupPlan.Scan(Option(label),default)!.Select(f=>f.Path).Order().SequenceEqual(files.Order()),label+" finds only its own files");
+            Check(CleanupPlan.Scan(Option("Edge cache"),default)==null,"missing app is not found");
+            Check(CleanupPlan.Estimate(Option("Chrome cache"),default)==30,"cache estimate");
+
+            CleanupPlan.Running=name=>name=="chrome";
+            Check(CleanupPlan.Blocker(Option("Chrome cache"))=="close Chrome first" && CleanupPlan.Blocker(Option("Firefox cache"))==null,"open app blocks only its cache");
+            var approved=CleanupPlan.Scan(Option("Chrome cache"),default)!;
+            var blocked=CleanupPlan.Remove(Option("Chrome cache"),approved);
+            Check(blocked.Done.Count==0 && blocked.Stopped=="close Chrome first" && chromeFiles.All(File.Exists),"app opened after the scan stops removal");
+            var many=Enumerable.Range(0,150).Select(i=>Put(user,$@"Mozilla\Firefox\Profiles\b.default\cache2\entries\{i}")).ToArray();
+            int asked=0;
+            CleanupPlan.Running=_=>++asked>1;
+            var partial=CleanupPlan.Remove(Option("Firefox cache"),[..CleanupPlan.Scan(Option("Firefox cache"),default)!]);
+            Check(partial.Done.Count==100 && partial.Stopped=="close Firefox first" && many.Count(File.Exists) is 50 or 51,"app opened partway through stops removal");
+
+            CleanupPlan.Running=name=>name=="TiWorker";
+            Check(CleanupPlan.Blocker(Option("Windows Update downloads (14+ days)"))=="Windows is installing updates","update in progress blocks downloads");
+            CleanupPlan.Running=_=>false;CleanupPlan.RestartPending=()=>true;
+            Check(CleanupPlan.Blocker(Option("Windows Update downloads (14+ days)"))=="restart the PC first" && CleanupPlan.Blocker(Option("Chrome cache"))==null,"pending restart blocks update downloads");
+            CleanupPlan.RestartPending=()=>false;
+
+            using(File.Open(chromeFiles[0],FileMode.Open,FileAccess.Read,FileShare.Read))
+            {
+                string report=StorageWindow.RemoveAll([..approved.Select(f=>(Option("Chrome cache"),f))]);
+                Check(report.Contains("Chrome cache  2 removed • 1 skipped") && File.Exists(chromeFiles[0]),"file in use is skipped and reported");
+            }
+            foreach(var label in remove.Keys)
+                CleanupPlan.Remove(Option(label),CleanupPlan.Scan(Option(label),default)!);
+            Check(remove.Values.SelectMany(x=>x).All(f=>!File.Exists(f)) && keep.All(File.Exists),"approved files removed and personal data kept");
+        }
+        finally{(CleanupPlan.Running,CleanupPlan.RestartPending)=(running,restart);}
+
+        var look=Directory.CreateDirectory(Path.Combine(root,"look")).FullName;
+        Put(look,"top.bin",true,3000);Put(look,@"a\one.bin",true,5000);Put(look,@"a\b\two.bin",false,4000);
+        Put(look,@"c\d\e\f\deep.bin",true,6000);Put(look,@"c\small.bin",true,5);
+        string[] Names(System.Collections.Generic.IEnumerable<FileRow> rows)=>[..rows.Select(r=>Path.GetFileName(r.Path))];
+        Check(Names(CleanupPlan.Largest(look,1000,3,default)).SequenceEqual(["deep.bin","one.bin","two.bin"]) &&
+            CleanupPlan.Largest(look,1000,50,default).Count==4,"largest files at every depth");
+        foreach(var folder in Directory.GetDirectories(look,"*",SearchOption.AllDirectories)){Directory.SetCreationTimeUtc(folder,old);Directory.SetLastWriteTimeUtc(folder,old);}
+        Check(Names(CleanupPlan.OldItems(look,30,default)).SequenceEqual(["c","top.bin"]) && Directory.GetFiles(look,"*",SearchOption.AllDirectories).Length==5,"old downloads skip folders with newer files");
+        using(var cancel=new System.Threading.CancellationTokenSource()){
+            cancel.Cancel();
+            try{CleanupPlan.Largest(look,1,5,cancel.Token);throw new Exception("Cancellation ignored");}catch(OperationCanceledException){Check(true,"largest files cancellation");}
+        }
+        var stamp=new DateTime(2026,4,23,12,0,0,DateTimeKind.Utc).ToFileTimeUtc();
+        Check(CleanupPlan.LoadTime((int)(stamp>>32),unchecked((int)stamp))==DateTime.FromFileTimeUtc(stamp).ToLocalTime().ToString("d") && CleanupPlan.LoadTime(0,0)=="unknown","profile load time");
+        Check(CleanupPlan.HibernationCommand(false).ArgumentList.SequenceEqual(["/hibernate","off"]) && CleanupPlan.HibernationCommand(true).ArgumentList.SequenceEqual(["/hibernate","on"]) &&
+            CleanupPlan.HibernationCommand(true).FileName.Equals(Path.Combine(Environment.SystemDirectory,"powercfg.exe"),StringComparison.OrdinalIgnoreCase),"hibernation command");
+        StorageWindow.Checks();
+    }
+}
+
+public partial class StorageWindow
+{
+    internal static void Checks()
+    {
+        foreach(bool admin in new[]{false,true})
+        {
+            var w=new StorageWindow(admin);
+            MainWindow.Check(w._options.Count==14 && w._options.All(o=>o.Key.IsChecked==false && o.Key.IsEnabled==(admin||!o.Value.Admin)),"nothing preselected, admin "+admin);
+        }
+        var window=new StorageWindow(false);
+        var (box,option)=window._options.First(o=>o.Value.Label=="Thumbnail cache");
+        var file=new Candidate(option.Areas()[0],@"C:\fixture\thumbcache_1.db",2048,DateTime.UtcNow,1);
+        void Select(){window._scan[option]=[file];box.IsChecked=true;window.Preview();}
+        Select();
+        MainWindow.Check(window.Clean.IsEnabled && window.Files.Items.Count==1 && window.Log.Visibility==Visibility.Collapsed,"selection preview");
+        window.FindTab.IsChecked=true;
+        MainWindow.Check(window.Clean.Visibility==Visibility.Collapsed && window.FindView.Visibility==Visibility.Visible,"remove is only on the cleanup tab");
+        // The test has no message loop, so read without leaving this thread.
+        window.ResetOptions();
+        window.ShowFiles([new FileRow("1 GiB","today",@"C:\fixture\large.bin")]);
+        window.CleanTab.IsChecked=true;
+        MainWindow.Check(!window.Clean.IsEnabled && window._scan.Count==0 && box.IsChecked==false && window.Selected().Length==0,"review lists cannot be removed");
+        window.SystemTab.IsChecked=true;
+        MainWindow.Check(!window.HibernateButton.IsEnabled && window.HibernateText.Text.Length>0,"hibernation needs administrator");
+        MainWindow.Render(window,900,740,"cleanup-system");
+        window.FindTab.IsChecked=true;
+        MainWindow.Render(window,900,740,"cleanup-find");
+        var preview=new StorageWindow(true,true);
+        preview._scan[option]=[file];
+        preview.SystemTab.IsChecked=true;
+        preview.ShowFiles([new FileRow("1 GiB","today",@"C:\fixture\large.bin")]);
+        preview.Files.SelectedIndex=0;
+        MainWindow.Check(!preview.HibernateButton.IsEnabled && !preview.OldButton.IsEnabled && !preview.ShowButton.IsEnabled && !preview.Clean.IsEnabled,"preview mode blocks new actions");
     }
 }

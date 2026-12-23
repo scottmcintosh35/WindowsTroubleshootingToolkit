@@ -140,6 +140,24 @@ internal static class ToolkitActions
     private static string[] Arguments(string body) =>
         ["-NoLogo","-NoProfile","-NonInteractive","-Command",Prelude + "\n" + body];
 
+    private static string Library(string name)
+    {
+        using var reader=new StreamReader(typeof(ToolkitActions).Assembly.GetManifestResourceStream("Toolkit."+name+".ps1")!);
+        return reader.ReadToEnd();
+    }
+
+    // The catalog keeps the plain tracert command so favorites and older catalogs still match it.
+    internal const string TraceRoute="tracert {host}";
+    internal static CommandStep Trace(Tool tool,IReadOnlyDictionary<string,string> values)
+    {
+        string host=CommandPlan.Validate(tool.Inputs.Single(),values["host"]);
+        return new CommandStep(PowerShell,Arguments(Library("NetworkActions")+"\nInvoke-TraceLookup"))
+        {
+            Fields=new Dictionary<string,string>{["host"]=host},
+            Summary=$"tracert -d {host}, then a DNS lookup of each host found"
+        };
+    }
+
     internal static CommandStep Create(Tool tool, IReadOnlyDictionary<string,string> values)
     {
         CheckTemplate(tool);
@@ -148,10 +166,9 @@ internal static class ToolkitActions
         var details = tool.Inputs.Select(i => $"{i.Label.TrimEnd(':')}: {fields[i.Key]}");
         string script=FieldActions.Items.TryGetValue(tool.Command,out var recipe)?recipe.Script:Scripts[tool.Command];
         if(tool.Command is "toolkit:restart-spooler" or "toolkit:clear-queue {printer}" or "toolkit:service-cycle {service}")
-        {
-            using var reader=new StreamReader(typeof(ToolkitActions).Assembly.GetManifestResourceStream("Toolkit.ServiceActions.ps1")!);
-            script=reader.ReadToEnd()+"\n"+script;
-        }
+            script=Library("ServiceActions")+"\n"+script;
+        if(tool.Command.Split(' ')[0] is "toolkit:dns-query" or "toolkit:dns-trace" or "toolkit:pathping")
+            script=Library("NetworkActions")+"\n"+script;
         return new CommandStep(PowerShell, Arguments(script))
         {
             Fields = fields,
