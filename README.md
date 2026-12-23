@@ -1,18 +1,29 @@
 <p align="center"><img src="./toolkit-icon.png" width="88" alt="Windows Troubleshooting Toolkit icon"></p>
 
-# Windows Troubleshooting Toolkit 4.0.0
+# Windows Troubleshooting Toolkit 4.0.1
 
 Troubleshoot a Windows PC from one place. Start with a symptom, review the evidence, then open the right tool. The toolkit includes **162 tools across 18 categories**, five diagnostic plans and 14 symptom guides.
 
-**[Download portable Windows x64](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v4.0.0/WindowsTroubleshootingToolkit-4.0.0-Portable-x64.zip)** · [Smaller x64 EXE](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v4.0.0/WindowsTroubleshootingToolkit-4.0.0-x64.exe) · [Release notes and checksums](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/tag/v4.0.0) · [User guide and build instructions](./GUIDE.md)
+**[Download portable Windows x64](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v4.0.1/WindowsTroubleshootingToolkit-4.0.1-Portable-x64.zip)** · [Smaller x64 EXE](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v4.0.1/WindowsTroubleshootingToolkit-4.0.1-x64.exe) · [Release notes and checksums](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/tag/v4.0.1) · [User guide and build instructions](./GUIDE.md)
 
 ![Toolkit 4.0 Home with 162 tools, two diagnostic shortcuts and a resizable console](./home.png)
 
 ## Get started
 
-1. Extract the portable ZIP into a new folder and run **WindowsTroubleshootingToolkit.exe**. The published v4.0.0 EXE uses .NET 8. Building this branch requires the .NET 10 SDK and framework-dependent builds use the x64 .NET 10 Desktop Runtime. Both downloads are unsigned.
+1. Extract the portable ZIP into a new folder and run **WindowsTroubleshootingToolkit.exe**. It includes everything it needs, so keep its files together. The smaller EXE requires the x64 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0). Both downloads are unsigned.
 2. If upgrading, back up your customized `tools.json` and place a trusted copy beside the new executable before its first launch.
 3. Choose **Diagnose this PC** for a read-only local assessment or **Health check** for a quick six-item snapshot. Choose **Diagnostics** in the sidebar to focus on a symptom.
+
+## What's new in 4.0.1
+
+- Runs on .NET 10.
+- Event log checks no longer miss disk, app crash or shutdown errors when newer unrelated events fill the log.
+- Office and USB checks finish much faster, and a slow check no longer holds up the others.
+- Idle mapped drives and pending file changes alone no longer raise a warning.
+- Cleanup has an optional scan of all file types in your Temp folder and its subfolders. Files must be at least 7 days old.
+- Guided repair continues to the next step when Windows reports success with a restart required.
+- Clearing a print queue reports any jobs that remain.
+- Built-in tools always load, and `tools.json` now applies your changes on top. Removing an entry from the file no longer hides that tool.
 
 ## Screenshots
 
