@@ -313,6 +313,21 @@ public partial class MainWindow
                 }).GetAwaiter().GetResult();
                 Check(closed==1 && runs==(phase=="baseline"?0:phase=="final"?2:1),"profile close during "+phase);
             }
+            Check(w.ContinueStep(sequence[0],3010) && w.ContinueStep(sequence[1],0) &&
+                w.WithRestart("Finished").Contains("restart required") &&
+                !w.ContinueStep(sequence[0],5) && !w.ContinueStep(new CommandStep("other.exe",[]),3010),"servicing restart and failure handling");
+            foreach(int code in new[]{3010,87}){
+                w._stopRequested=false;
+                int calls=0;
+                int result=w.RunSteps(sequence,_=>System.Threading.Tasks.Task.FromResult(calls++==0?code:0)).GetAwaiter().GetResult();
+                Check(code==3010 ? calls==2 && result==0 : calls==1 && result==87,"mock DISM to SFC "+code);
+            }
+            int completed=0;
+            w.ProfileCore(safe,false,()=>System.Threading.Tasks.Task.FromResult(snap),()=>{
+                w._last=w.ContinueStep(sequence[completed],completed++==0?3010:0)?"Exit 0":"Error";
+                return System.Threading.Tasks.Task.CompletedTask;
+            },()=>{}).GetAwaiter().GetResult();
+            Check(completed==2 && w.StatusText.Text.Contains("restart required"),"profile retains restart");
             return 0;
         }
         catch(Exception ex){Console.Error.WriteLine(ex);return 1;}

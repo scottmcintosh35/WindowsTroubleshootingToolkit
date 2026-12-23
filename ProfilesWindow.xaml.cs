@@ -36,7 +36,7 @@ public partial class MainWindow
         bool preview=PreviewOnly.IsChecked==true;
         if(!preview && jobs.Any(t=>t.NeedsAdmin) && !_admin){Warn("Restart as Admin before running this profile.");return;}
         if(!preview && MessageBox.Show(this,"Run these local steps in order?\n\n"+string.Join("\n",jobs.Select(t=>t.Label))+
-            "\n\nYou will be prompted separately for changes. A cancellation or nonzero exit stops the sequence.",
+            "\n\nYou will be prompted separately for changes. A cancellation or failure stops the sequence.",
             "Review profile",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         await ProfileCore(jobs,preview,()=>Task.Run(()=>Health.CaptureAsync(default)),RunSelectedAsync,Close);
     }
@@ -44,6 +44,7 @@ public partial class MainWindow
     private async Task ProfileCore(IReadOnlyList<Tool> jobs,bool preview,Func<Task<HealthReport>> capture,Func<Task> run,Action finish)
     {
         _stopRequested=false;
+        _restartRequired=false;
         _batch=true;
         HideFields();
         PreviewOnly.IsEnabled=ModeButton.IsEnabled=false;
@@ -75,7 +76,7 @@ public partial class MainWindow
                 log.AppendLine().AppendLine("AFTER").AppendLine(Ticket(after,"",false));
                 _comparison=log.ToString();
                 Append(_comparison);
-                SetStatus("Profile ended","#87D3FF");
+                SetStatus(WithRestart("Profile ended"),"#87D3FF");
             }
         }
         catch(Exception ex){Append("Profile stopped. "+ex.Message);if(!preview)_comparison=log.AppendLine("Incomplete").ToString();}

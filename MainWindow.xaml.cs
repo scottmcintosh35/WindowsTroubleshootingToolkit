@@ -693,8 +693,33 @@ public partial class MainWindow : Window
         finally { choose.Content = "Choose…"; choose.IsEnabled = true; }
     }
 
+    private bool _restartRequired;
+    private string WithRestart(string text)=>_restartRequired?text+" (restart required)":text;
+
+    private async Task<int> RunSteps(IEnumerable<CommandStep> steps,Func<CommandStep,Task<int>> run)
+    {
+        foreach(var step in steps)
+        {
+            if(_stopRequested)break;
+            Append("> "+step.Preview);
+            int exit=await run(step);
+            if(!ContinueStep(step,exit))return exit;
+        }
+        return 0;
+    }
+
+    private bool ContinueStep(CommandStep step,int exit)
+    {
+        if(exit==0)return true;
+        if(exit!=3010 || Path.GetFileNameWithoutExtension(step.FileName).ToLowerInvariant() is not ("dism" or "sfc"))return false;
+        _restartRequired=true;
+        Append("Windows requested a restart. Save your work and restart when convenient.");
+        return true;
+    }
+
     private async Task RunSelectedAsync()
     {
+        if(!_batch)_restartRequired=false;
         _last="Not run";
         if (_selected is not Tool tool || !CanRun(tool)) return;
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -768,14 +793,7 @@ public partial class MainWindow : Window
         Append($"\n[{DateTime.Now:T}]  {tool.Label}");
         try
         {
-            int exit = 0;
-            foreach (var step in steps)
-            {
-                if (_stopRequested) break;
-                Append("> " + step.Preview);
-                exit = await RunProcessAsync(step);
-                if (exit != 0) break;
-            }
+            int exit = await RunSteps(steps,RunProcessAsync);
             if (_stopRequested)
             {
                 Record(tool,"Stopped");
@@ -786,8 +804,7 @@ public partial class MainWindow : Window
             {
                 Record(tool,$"Exit {exit}");
                 Append($"[{DateTime.Now:T}]  Exit code {exit}");
-                if (exit == 3010 && servicing) Append("Windows requested a restart. Save your work and restart when convenient.");
-                SetStatus(exit == 0 ? "Finished" : $"Exit code {exit}", exit == 0 ? "#6DE4B0" : "#FFCF87");
+                SetStatus(WithRestart(exit == 0 ? "Finished" : $"Exit code {exit}"), exit == 0 ? "#6DE4B0" : "#FFCF87");
             }
         }
         catch (Exception ex)
