@@ -1,12 +1,12 @@
 <p align="center"><img src="./toolkit-icon.png" width="88" alt="Windows Troubleshooting Toolkit icon"></p>
 
-# Windows Troubleshooting Toolkit 4.2.0
+# Windows Troubleshooting Toolkit 4.3.0
 
-Troubleshoot a Windows PC from one place. Start with a symptom, review the evidence, then open the right tool. The toolkit includes **166 tools across 18 categories**, five diagnostic plans and 14 symptom guides.
+Troubleshoot a Windows PC from one place. Start with a symptom, review the evidence, then open the right tool. The toolkit includes **167 tools across 18 categories**, five diagnostic plans and 14 symptom guides.
 
-**[Download portable Windows x64](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v4.2.0/WindowsTroubleshootingToolkit-4.2.0-Portable-x64.zip)** · [Smaller x64 EXE](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v4.2.0/WindowsTroubleshootingToolkit-4.2.0-x64.exe) · [Release notes and checksums](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/tag/v4.2.0) · [User guide and build instructions](./GUIDE.md)
+**[Download portable Windows x64](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v4.3.0/WindowsTroubleshootingToolkit-4.3.0-Portable-x64.zip)** · [Smaller x64 EXE](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/download/v4.3.0/WindowsTroubleshootingToolkit-4.3.0-x64.exe) · [Release notes and checksums](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/tag/v4.3.0) · [User guide and build instructions](./GUIDE.md)
 
-![Toolkit Home with 166 tools, two diagnostic shortcuts and a resizable console](./home.png)
+![Toolkit Home with 167 tools, two diagnostic shortcuts and a resizable console](./home.png)
 
 ## Get started
 
@@ -14,13 +14,13 @@ Troubleshoot a Windows PC from one place. Start with a symptom, review the evide
 2. If upgrading, back up your customized `tools.json` and place a trusted copy beside the new executable before its first launch.
 3. Choose **Diagnose this PC** for a read-only local assessment or **Health check** for a quick six-item snapshot. Choose **Diagnostics** in the sidebar to focus on a symptom.
 
-## What's new in 4.2.0
+## What's new in 4.3.0
 
-- **Remote health check** reads another PC over the network and marks each result OK, Review, Info or Unknown. It covers drives, pending restarts, updates, failed services, crashes, device problems, memory, processor and Microsoft Defender.
-- It changes nothing on the other PC and runs no script or program there. You need administrator rights on that PC, and its firewall must allow WinRM or WMI.
-- Open it from **Health check → Check another PC…** for a report you can export, or use the card under Remote Support.
+- **What changed** lists recent Windows updates, drivers, programs, new services, restarts and crashes on this PC by day. Use it when something worked last week and does not work now.
+- Look back 7, 14, 30 or 90 days, filter by type, search, and export the list. Routine items such as virus definitions start hidden.
+- It only reads, and it does not need administrator rights. Open it from the sidebar, or use the card under Help Desk.
 
-See the [guide](./GUIDE.md) for details and limits, and the [4.1.0 notes](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/tag/v4.1.0) for the advanced cleanup, DNS and route tools.
+See the [guide](./GUIDE.md) for details and limits, and the [4.2.0 notes](https://github.com/scottmcintosh35/WindowsTroubleshootingToolkit/releases/tag/v4.2.0) for the remote health check.
 
 ## Screenshots
 
@@ -44,6 +44,12 @@ Compare a direct IP connection with DNS results, gateway replies and a live late
 | --- | --- |
 | [![Stopped spooler, configured printer port and driver checks](./screenshots/printing.png)](./screenshots/printing.png) | [![RAM slots, SSD wear and Secure Boot readings](./screenshots/hardware.png)](./screenshots/hardware.png) |
 | Check the spooler, queued jobs, ports and drivers before making a change. | Review memory, storage, firmware, power and connected devices where supported. |
+
+### See what changed
+
+Find the day a problem began, then look at the items just before it.
+
+![What changed window for a sample PC, showing a display driver update the evening before an app began crashing](./screenshots/what-changed.png)
 
 ### Check another PC
 

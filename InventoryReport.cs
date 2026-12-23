@@ -8,7 +8,7 @@ namespace WindowsTroubleshootingToolkit;
 
 internal static class InventoryReport
 {
-    private static string Cell(string value)
+    internal static string Cell(string value)
     {
         var clean = value.Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ').Trim();
         if (clean.Length > 0 && "=+-@".Contains(clean[0])) clean = "'" + clean;

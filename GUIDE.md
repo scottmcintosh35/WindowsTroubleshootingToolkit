@@ -1,10 +1,22 @@
-# Windows Troubleshooting Toolkit 4.2.0
+# Windows Troubleshooting Toolkit 4.3.0
 
-A .NET 10 WPF app for 64-bit Windows. There are 166 tools across 18 categories. Select **All tools** and press Ctrl+F to search the entire list by name, description or command.
+A .NET 10 WPF app for 64-bit Windows. There are 167 tools across 18 categories. Select **All tools** and press Ctrl+F to search the entire list by name, description or command.
 
 ## Starting the toolkit
 
 Extract the portable ZIP into a new folder and launch WindowsTroubleshootingToolkit.exe from there. Keep its runtime files together. The smaller single EXE uses the installed x64 .NET 10 Desktop Runtime. Both have the custom toolbox icon. Drag the divider above Console to resize it or double-click to reset. Windows shortcuts open separately. Their availability depends on Windows features and edition.
+
+## 4.3.0 · What changed
+
+Lists what happened on this PC by day, for problems that started recently. Open **What changed** in the sidebar for filters and a report, or use the **What changed recently** card under Help Desk for text in the console.
+
+- **What it lists:** Windows updates and failed updates, driver changes, programs installed or removed, new services, restarts, unexpected shutdowns, blue screens and app crashes. An app's first crash on record is marked.
+- **What it changes:** nothing. It reads Windows logs and the installed apps list on this PC. It does not need administrator rights.
+- **How to use it:** find the day the problem began and look at the items just before it. A change near that time is a lead, not proof.
+- **Routine items** start hidden: Store app updates, virus definitions, the monthly malicious software removal tool, drivers that come with Windows, repeated drivers and services, and program components. Select **Include routine items** to see them.
+- **Time unknown** means the installer recorded only the day. For these programs, Windows does not show whether it was a new install or an update.
+- Not every change leaves a record. Settings, Group Policy, browser extensions, Store app installs and programs removed without Windows Installer may not appear. The window says when a log does not go back far enough.
+- Export saves what the filters show as HTML or CSV. It includes program and account names. Review it before sharing.
 
 ## 4.2.0 · Remote health check
 
@@ -242,7 +254,7 @@ Use a fresh folder. The archive includes the complete project and replaces the f
 ```powershell
 dotnet --list-sdks
 dotnet new wpf --name WindowsTroubleshootingToolkit --no-restore
-Expand-Archive -LiteralPath .\WindowsTroubleshootingToolkit-4.2.0-Source.zip -DestinationPath .\WindowsTroubleshootingToolkit -Force
+Expand-Archive -LiteralPath .\WindowsTroubleshootingToolkit-4.3.0-Source.zip -DestinationPath .\WindowsTroubleshootingToolkit -Force
 Set-Location .\WindowsTroubleshootingToolkit
 dotnet restore
 dotnet build -c Release --no-restore
@@ -329,6 +341,6 @@ The app parses templates before substitution and sends each argument through `Pr
 - `WindowsTroubleshootingToolkit.csproj` contains the WPF, build, resource and publish settings.
 - `App.xaml` and `App.xaml.cs` define application startup.
 - `MainWindow.xaml` and `MainWindow.xaml.cs` contain the complete layout, catalog, validation, execution and process controls.
-- `tools.json` contains all 166 tools.
+- `tools.json` contains all 167 tools.
 
 [Microsoft single-file deployment](https://learn.microsoft.com/dotnet/core/deploying/single-file/overview) · [Windows shutdown options](https://learn.microsoft.com/windows-server/administration/windows-commands/shutdown)

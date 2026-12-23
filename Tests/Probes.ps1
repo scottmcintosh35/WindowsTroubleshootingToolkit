@@ -389,3 +389,88 @@ if((Rows)[0].Error -notmatch 'WMI: Access denied\. Start the toolkit'){throw 'Ac
 $ports=@()
 if((Rows)[0].Error -notmatch 'did not answer' -or $used.Count){throw 'No answer text'}
 'PASS remote fallback, access denied and no answer'
+
+# Made-up Windows records. This PC's own logs and programs are not read.
+$library=Get-Content "$source\Timeline.ps1" -Raw
+$issues=$null
+$tree=[Management.Automation.Language.Parser]::ParseInput($library,[ref]$null,[ref]$issues)
+if($issues){throw "Timeline.ps1 failed to parse: $issues"}
+$own=$tree.FindAll({param($n)$n -is [Management.Automation.Language.FunctionDefinitionAst]},$true).Name
+$allowed='Get-WinEvent','Get-ChildItem','Get-ItemProperty','Get-Date','Group-Object','Where-Object','Select-Object','Sort-Object','ForEach-Object','Split-Path','ConvertTo-Json'
+$extra=$tree.FindAll({param($n)$n -is [Management.Automation.Language.CommandAst]},$true) | ForEach-Object {$_.GetCommandName()} | Where-Object {$_ -and $_ -notin $own -and $_ -notin $allowed}
+if($extra){throw "Timeline uses something new: $extra"}
+'PASS timeline uses only read commands'
+. ([scriptblock]::Create($library))
+$day=(Get-Date).Date.AddDays(-3)
+function Event($id,$hours,$values,$xml){
+    $e=[pscustomobject]@{Id=$id;TimeCreated=$day.AddHours($hours);Properties=@($values | ForEach-Object {[pscustomobject]@{Value=$_}});Xml=$xml}
+    $e | Add-Member ScriptMethod ToXml {$this.Xml} -PassThru
+}
+function DriverEvent($hours,$device,$inf,$version){Event 400 $hours @() "<Event><EventData><Data Name='DeviceInstanceId'>$device</Data><Data Name='DriverName'>$inf</Data><Data Name='DriverVersion'>$version</Data><Data Name='DriverProvider'>Maker</Data></EventData></Event>"}
+$denied=''
+function Get-WinEvent($FilterHashtable,$MaxEvents,$LogName,[switch]$Oldest){
+    if($LogName){return [pscustomobject]@{TimeCreated=$day.AddDays(-300)}}
+    $log=$FilterHashtable.LogName;$ids=@($FilterHashtable.Id)
+    if($denied -and $log -like $denied){throw 'Access denied'}
+    $all=switch($log){
+        System {
+            Event 19 1 @('2026-12 Security Update (KB1)')
+            Event 19 2 @('9NBLGGH4NNS1-Contoso.App')
+            Event 19 3 @('Definitions - KB2267602 (Version 1)');Event 19 4 @('Definitions - KB2267602 (Version 1)')
+            Event 20 5 @(-2147009278,'Printer driver');Event 20 5.5 @(2147958018,'Printer driver two')
+            Event 7045 6 @('Agent','"C:\Program Files\A\a.exe" --token SECRET','user mode service','auto start','LocalSystem')
+            Event 7045 7 @('Updater 1.2','C:\u\u.exe /key SECRET','','','');Event 7045 8 @('Updater 1.3','C:\u\u.exe','','','')
+            Event 1074 9 @('C:\W\x.exe (PC)','PC','Planned','0x0','restart','','PC\alex');Event 1074 9.01 @('C:\W\x.exe (PC)','PC','Planned','0x0','restart','','PC\alex')
+            Event 41 10 @(0);Event 6008 10.01 @('x');Event 1001 10.02 @('0x0000009f (0x3)','dump')
+        }
+        Application {
+            Event 1033 11 @('Editor','2.0','1033','0','Maker');Event 1033 11.1 @('Editor part','2.0','1033','0','Maker')
+            Event 1033 11.2 @('Broken','1.0','1033','1603','Maker');Event 1034 11.3 @('Old tool','1.0','1033','3010','Maker')
+            Event 1000 -900 @('known.exe','','','k.dll');Event 1000 12 @('known.exe','','','k.dll')
+            Event 1000 13 @('fresh.exe','','','gfx.dll');Event 1000 14 @('fresh.exe','','','gfx.dll')
+        }
+        default {
+            DriverEvent 15 'PCI\GPU' 'oem1.inf' '1.0';DriverEvent 15.1 'PCI\GPU' 'oem2.inf' '2.0'
+            DriverEvent 16 'USB\STICK' 'disk.inf' '10.0'
+        }
+    }
+    $found=@($all | Where-Object {$_.Id -in $ids -and $_.TimeCreated -ge $FilterHashtable.StartTime})
+    if(!$found){Write-Error 'None' -ErrorId NoMatchingEventsFound -ErrorAction Stop}
+    $found
+}
+function Get-ChildItem($Path){
+    if($Path -like '*WOW6432Node*'){'Editor','Editor part','Day only','Ancient' | ForEach-Object {[pscustomobject]@{PSPath=$_}}}
+}
+function Get-ItemProperty($LiteralPath){
+    $stamp=$day.ToString('yyyyMMdd')
+    switch($LiteralPath){
+        'Editor' {[pscustomobject]@{DisplayName='Editor';DisplayVersion='2.0';Publisher='Maker';InstallDate=$stamp;SystemComponent=$null}}
+        'Editor part' {[pscustomobject]@{DisplayName='Editor part';DisplayVersion='2.0';Publisher='Maker';InstallDate=$stamp;SystemComponent=1}}
+        'Day only' {[pscustomobject]@{DisplayName='Day only';DisplayVersion='';Publisher='Maker';InstallDate=$stamp;SystemComponent=$null}}
+        'Ancient' {[pscustomobject]@{DisplayName='Ancient';DisplayVersion='1';Publisher='Maker';InstallDate='20010101';SystemComponent=$null}}
+        default {if($LiteralPath -like '*PCI\GPU'){[pscustomobject]@{FriendlyName='';DeviceDesc='@oem2.inf,%gpu%;Fast GPU'}}}
+    }
+}
+$env:WTK_timelinedays='14'
+$rows=@(Invoke-Timeline -Json | ForEach-Object {$_ | ConvertFrom-Json})
+if(!$rows[-1].Done -or @($rows | Where-Object Missing)){throw "Timeline did not finish: $($rows | Out-String)"}
+$expected=@('Update: 2026-12 Security Update (KB1)','Update: Failed: Printer driver','Update: Failed: Printer driver two','Driver: Fast GPU',
+    'Program: Installed: Editor','Program: Install failed: Broken','Program: Removed: Old tool','Program: Installed or updated: Day only',
+    'Service: New service: Agent','Service: New service: Updater 1.2','Restart: Restart requested',
+    'Crash: Windows started after an unexpected shutdown','Crash: Blue screen','Crash: known.exe crashed','Crash: fresh.exe crashed (2 times)')
+$main=@($rows | Where-Object {$_.Kind -and !$_.Routine} | ForEach-Object {"$($_.Kind): $($_.Title)"})
+if(Compare-Object $expected $main){throw "Timeline items: $(Compare-Object $expected $main | Out-String)"}
+$quiet=@($rows | Where-Object Routine).Title -join '|'
+if($quiet -ne 'Contoso.App|Definitions - KB2267602 (Version 1) (2 times)|Device using disk.inf|Installed: Editor part|New service: Updater 1.3'){throw "Routine items: $quiet"}
+'PASS timeline items and routine items'
+function Detail($title){($rows | Where-Object Title -eq $title).Detail}
+if(($rows | ConvertTo-Json) -match 'SECRET'){throw 'Service arguments leaked'}
+if((Detail 'Failed: Printer driver') -notmatch '0x80073D02$' -or (Detail 'Failed: Printer driver two') -notmatch '0x80073D02$' -or (Detail 'Fast GPU') -notmatch '^Driver 2\.0 ' -or
+    (Detail 'known.exe crashed') -match 'First crash' -or (Detail 'fresh.exe crashed (2 times)') -notmatch 'First crash.*gfx\.dll' -or
+    (Detail 'Installed or updated: Day only') -ne 'Maker' -or (Detail 'Blue screen') -ne 'Stop code 0x0000009f'){throw "Timeline details: $($rows | Out-String)"}
+'PASS timeline details hide service arguments'
+$denied='System';$rows=@(Invoke-Timeline -Json | ForEach-Object {$_ | ConvertFrom-Json});$denied=''
+if((@($rows | Where-Object Missing).Missing -join ',') -ne 'Updates,Services,Restarts,Crashes' -or !($rows | Where-Object Title -eq 'Fast GPU') -or !$rows[-1].Done){throw 'Blocked log handling'}
+$text=Invoke-Timeline | Out-String
+if($text -notmatch 'Fast GPU' -or $text -match 'Contoso' -or $text -notmatch '15 shown\. 5 routine'){throw "Timeline text: $text"}
+'PASS timeline keeps other results when a log is blocked'

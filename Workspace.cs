@@ -22,7 +22,7 @@ public partial class MainWindow
     private readonly Dictionary<string,Button> _navButtons=[];
 
     private static readonly (string Name,string Icon)[] Sections=[
-        ("Home","E80F"),("Diagnostics","E9D9"),("Health check","E95E"),("Cleanup","EDA2"),("Repairs","E90F"),
+        ("Home","E80F"),("Diagnostics","E9D9"),("Health check","E95E"),("What changed","E81C"),("Cleanup","EDA2"),("Repairs","E90F"),
         ("Network","E968"),("Hardware","E7F4"),("Software","E71D"),("Users","E77B"),
         ("Help desk","E897"),("Remote support","E8AF"),("Performance","E9D9"),("Favorites","E734"),
         ("Profiles","E8FD"),("Reports","E9F9"),("Settings","E713"),("Check updates","E895")];
@@ -139,6 +139,7 @@ public partial class MainWindow
         {
             case "Diagnostics":OpenDiagnostics(false);return;
             case "Health check":ShowHealth(this,new RoutedEventArgs());return;
+            case "What changed":ShowTimeline();return;
             case "Cleanup":OpenStorage(this,new RoutedEventArgs());return;
             case "Profiles":ProfilesClick(this,new RoutedEventArgs());return;
             case "Settings":ShowSettings(this,new RoutedEventArgs());return;
@@ -235,6 +236,7 @@ public partial class MainWindow
             actions.Children.Add(b);
         }
         Link("Health report",()=>{dlg.Close();Navigate("Health check");});
+        Link("What changed",()=>{dlg.Close();Navigate("What changed");});
         Link("Inventory report",()=>{dlg.Close();OpenDashboard(this,new RoutedEventArgs());});
         if(output.Text.Length==0)output.Text="Run a maintenance profile or cleanup to see the latest session results here. Health and inventory reports have their own Export buttons.";
         else Link("Save summary",()=>{

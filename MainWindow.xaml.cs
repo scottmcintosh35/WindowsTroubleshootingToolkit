@@ -317,6 +317,10 @@ internal static class CommandPlan
                 if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int samples) || samples < 5 || samples > 100)
                     throw new ArgumentException("Enter 5 to 100 samples per host.");
                 return samples.ToString(CultureInfo.InvariantCulture);
+            case "timelinedays":
+                if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int days) || days < 1 || days > 365)
+                    throw new ArgumentException("Enter 1 to 365 days.");
+                return days.ToString(CultureInfo.InvariantCulture);
             case "dnsserver":
             case "host":
             case "computer":

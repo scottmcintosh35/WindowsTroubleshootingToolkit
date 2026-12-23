@@ -138,6 +138,7 @@ internal static class FieldActions
         ["toolkit:dns-query {dnsname} {recordtype} {dnsserver}"] = new(false, false, "Invoke-DnsQuery"),
         ["toolkit:dns-trace {dnsname} {recordtype}"] = new(false, false, "Invoke-DnsTrace"),
         ["toolkit:pathping {host} {pathsamples}"] = new(false, false, "Invoke-PathPing"),
+        [Timeline.Command] = new(false, false, "Invoke-Timeline"),
         ["toolkit:remote-health {target}"] = new(false, false, "Invoke-RemoteHealth"),
         ["toolkit:loss-test {host}"] = new(false, true, """
             & (Join-Path ([Environment]::SystemDirectory) 'ping.exe') -n 20 -w 1500 $env:WTK_host

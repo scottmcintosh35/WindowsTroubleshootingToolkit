@@ -1917,5 +1917,21 @@
     "NeedsAdmin": true,
     "Confirm": false,
     "AddedIn": "2.5"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "What changed recently",
+    "Description": "List updates, drivers, programs, new services, restarts and crashes on this PC by day. Read only. For filters and a report, open What changed in the sidebar.",
+    "Command": "toolkit:what-changed {timelinedays}",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "4.3",
+    "Parameters": [
+      {
+        "Key": "timelinedays",
+        "Label": "Days to look back",
+        "DefaultVal": "14"
+      }
+    ]
   }
 ]

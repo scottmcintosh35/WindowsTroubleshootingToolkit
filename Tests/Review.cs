@@ -40,7 +40,7 @@ public partial class MainWindow
             var app=new App { ShutdownMode=ShutdownMode.OnExplicitShutdown };
             var defaults=Catalog.Defaults();
             var stock=Catalog.Parse(defaults);
-            Check(stock.Count==166 && stock.Take(105).All(t=>t.AddedIn!="1.6"),"catalog");
+            Check(stock.Count==167 && stock.Take(105).All(t=>t.AddedIn!="1.6"),"catalog");
             foreach(var t in stock.Skip(105).Take(9))
             {
                 var step=CommandPlan.Build(t,new System.Collections.Generic.Dictionary<string,string>()).Single();
@@ -52,16 +52,16 @@ public partial class MainWindow
             Check(Maintenance.Change(new CommandStep("DISM.exe",["/Online","/Cleanup-Image","/RestoreHealth"])),"resolved policy");
             Check(stock.Where(t=>t.Command.StartsWith("shutdown")).All(t=>t.Confirm && t.NeedsAdmin),"remote guards");
             var old=JsonSerializer.Serialize(stock.Take(105)).Replace("Ping a device","Custom ping");
-            Check(!File.Exists(Catalog.Location) && Catalog.Load(defaults,out _).Count==166 && !File.Exists(Catalog.Location),"first launch without catalog write");
+            Check(!File.Exists(Catalog.Location) && Catalog.Load(defaults,out _).Count==167 && !File.Exists(Catalog.Location),"first launch without catalog write");
             File.WriteAllText(Catalog.Location,defaults);
             Check(Catalog.Load(defaults.Replace("Ping a device","Updated ping"),out _)[0].Label=="Updated ping","old full copy inherits update");
             File.WriteAllText(Catalog.Location,"{");
-            Check(Catalog.Startup(defaults,out var warning).Count==166 && warning!.Contains("Cannot load") && File.ReadAllText(Catalog.Location)=="{","invalid catalog preserved");
+            Check(Catalog.Startup(defaults,out var warning).Count==167 && warning!.Contains("Cannot load") && File.ReadAllText(Catalog.Location)=="{","invalid catalog preserved");
             try
             {
                 File.WriteAllText(Catalog.Location,old);
                 var upgraded=Catalog.Load(defaults,out var notice);
-                Check(upgraded.Count==166 && upgraded[0].Label=="Custom ping" && notice!=null &&
+                Check(upgraded.Count==167 && upgraded[0].Label=="Custom ping" && notice!=null &&
                     File.ReadAllText(Catalog.Location)==old,"non-destructive upgrade");
             }
             finally { File.WriteAllText(Catalog.Location,defaults); }
@@ -136,7 +136,7 @@ public partial class MainWindow
             Check(w.ConsoleBox.Text.Length<=500000,"bounded console");
             Check(InventoryReport.Build([new InventoryRow("Test","Input","=1+2")],null,DateTimeOffset.UtcNow,null,false)
                 .Contains("'=1+2"),"inventory CSV formula guard");
-            Check(Catalog.Parse(defaults).Select(t=>t.Id).Distinct().Count()==166,"unique stock IDs");
+            Check(Catalog.Parse(defaults).Select(t=>t.Id).Distinct().Count()==167,"unique stock IDs");
             var storage=new StorageWindow(false);
             Render(storage,840,670,"cleanup");
             Check(!storage.Clean.IsEnabled,"cleanup starts locked");
@@ -199,7 +199,7 @@ public partial class MainWindow
             w.Navigate("Home");
             w.Machine.Text="WORKSTATION   /   Windows";
             w.MachineInfo.Text="Storage and uptime available on this PC";
-            w.Append("Loaded 166 tools. Select a card to begin.");
+            w.Append("Loaded 167 tools. Select a card to begin.");
             Render(w,1220,820,"home");
             w.Navigate("Network");
             Check(w.Cards.Items.OfType<Tool>().Any(t=>t.Command.StartsWith("toolkit:subnet")),"network navigation");
@@ -207,7 +207,7 @@ public partial class MainWindow
             w.ToggleMode(w,new RoutedEventArgs());
             Check(w.Cards.Items.OfType<Tool>().All(t=>!t.NeedsAdmin && !t.Confirm),"standard view");
             w.ToggleMode(w,new RoutedEventArgs());
-            Check(w.Cards.Items.Count==166,"technician view");
+            Check(w.Cards.Items.Count==167,"technician view");
             Check(ReleaseMessage("v"+(Version.Parse(BuildInfo.Version).Major+1)+".0.0").Contains("available") && ReleaseMessage("v"+BuildInfo.Version).Contains("No newer"),"offline version comparisons");
             Check(Ticket(snap,"Test Org",true).Contains(Environment.MachineName) && Ticket(snap,"Test Org",true).Contains("Test Org"),"ticket preview");
             var custom=Catalog.Parse(old)[0];
@@ -407,6 +407,7 @@ public partial class MainWindow
             Check(!Cleaner.Remove(found[0]) && Cleaner.Remove(found.First(x=>Path.GetDirectoryName(x.Path)!=moved)),"removal rechecks folders after scan");
             CleanupChecks(sandbox);
             RemoteChecks(stock,snap);
+            TimelineChecks(stock);
             int active=0,peak=0;
             object gate=new();
             var local=DiagnosticEngine.RunLocalGroups(RoutePlan.All[0],default,async (group,key,ct)=>{
@@ -499,6 +500,55 @@ public partial class MainWindow
         Render(window,785,700,"health-remote");
         var plain=new HealthWindow();
         Check(plain.TargetPanel.Visibility==Visibility.Collapsed && plain.RemoteButton.Visibility==Visibility.Visible,"local health window unchanged");
+    }
+
+    private static void TimelineChecks(System.Collections.Generic.IEnumerable<Tool> stock)
+    {
+        var card=stock.Single(t=>t.Label=="What changed recently");
+        foreach(var days in new[]{"0","366","-1","7;calc","1.5",""})
+            try{CommandPlan.Validate(card.Inputs[0],days);throw new Exception("Accepted days "+days);}catch(ArgumentException){}
+        var step=CommandPlan.Build(card,new System.Collections.Generic.Dictionary<string,string>{["timelinedays"]="30"}).Single();
+        Check(step.Fields!["timelinedays"]=="30" && !card.Confirm && !card.NeedsAdmin,"timeline card input");
+        Check(ToolkitActions.Child("Timeline","Invoke-Timeline -Json",[]).ArgumentList.Sum(a=>a.Length+a.Count(c=>c=='"'))<30000,"timeline fits the Windows command line");
+
+        TimelineReport Run(string script,int seconds=30,System.Threading.CancellationToken token=default)
+        {
+            var child=ToolkitActions.Child("Timeline","exit 0",[]);
+            child.ArgumentList[^1]=script;
+            return System.Threading.Tasks.Task.Run(()=>Timeline.ReadAsync(child,14,TimeSpan.FromSeconds(seconds),token)).GetAwaiter().GetResult();
+        }
+        string today=DateTime.Today.ToString("s"),yesterday=DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd");
+        string Row(string when,string kind,string title,bool routine=false,bool dayOnly=false)=>
+            $"'{{\"When\":\"{when}\",\"Kind\":\"{kind}\",\"Title\":\"{title}\",\"Detail\":\"d\",\"Routine\":{(routine?"true":"false")},\"DayOnly\":{(dayOnly?"true":"false")}}}'\n";
+        string rows=Row(yesterday+"T00:00:00","Program","Date only",dayOnly:true)+Row(yesterday+"T08:00:00","Update","=Early <b>")+
+            Row(yesterday+"T19:00:00","Crash","Late")+Row(today,"Update","Definitions",true)+Row(today,"Other","Unknown kind")+"'noise'\n";
+        var report=Run(rows+$"'{{\"Missing\":\"Drivers\"}}'\n'{{\"Log\":\"System\",\"Oldest\":\"{yesterday}T00:00:00\"}}'\n'{{\"Log\":\"Application\",\"Oldest\":\"2001-01-01T00:00:00\"}}'\n'{{\"Done\":true}}'");
+        Check(report.Changes.Select(c=>c.Title).SequenceEqual(["Definitions","Late","=Early <b>","Date only"]),"timeline order and known kinds only");
+        Check(report.Notes.Count==2 && report.Notes[0].StartsWith("Drivers") && report.Notes[1].Contains("only go back"),"timeline reports missing history");
+        var partial=Run(rows+"[Console]::Out.Flush();Start-Sleep 30",6);
+        Check(partial.Changes.Count==4 && partial.Notes[0].Contains("incomplete"),"slow logs keep earlier changes");
+        try{Run("exit 1");throw new Exception("Accepted no records");}catch(IOException e){Check(e.Message.Contains("no records"),"timeline failure is reported");}
+        using(var cancel=new System.Threading.CancellationTokenSource(500))
+            try{Run("Start-Sleep 30",30,cancel.Token);throw new Exception("Cancellation ignored");}catch(OperationCanceledException){Check(true,"timeline cancellation");}
+
+        string page=report.Export(true),csv=report.Export(false);
+        Check(page.Contains("=Early &lt;b&gt;") && page.Contains("Drivers could not be read") && csv.Contains("\"'=Early <b>\"") && csv.Split("\r\n").Length==6,"timeline exports are encoded");
+        var window=new TimelineWindow();
+        window.Display(report);
+        int Shown()=>window.Results.Items.OfType<Change>().Count();
+        Check(Shown()==3 && window.Results.Items.OfType<DayHeading>().Count()==1 && window.Stamp.Text.StartsWith("1 routine item hidden") && window.Export.IsEnabled,"routine changes start hidden");
+        window.ShowRoutine.IsChecked=true;window.Display(report);
+        Check(Shown()==4,"routine changes can be shown");
+        window.KindFilters.Children.OfType<System.Windows.Controls.RadioButton>().Last().IsChecked=true;
+        Check(Shown()==1,"filter by kind");
+        window.KindFilters.Children.OfType<System.Windows.Controls.RadioButton>().First().IsChecked=true;
+        window.SearchBox.Text="EARLY";
+        Check(Shown()==1,"search changes");
+        window.SearchBox.Text="zzz";
+        Check(Shown()==0 && !window.Export.IsEnabled && window.Summary.Text=="Nothing matches","empty search");
+        window.SearchBox.Text="";
+        Render(window,850,740,"timeline");
+        Render(window,530,520,"timeline-narrow");
     }
 
     // Uses made-up app folders under the test folder. Real browser, Teams and Windows files are never touched.

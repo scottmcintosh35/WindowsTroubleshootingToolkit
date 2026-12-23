@@ -171,6 +171,8 @@ internal static class ToolkitActions
             script=Library("NetworkActions")+"\n"+script;
         if(tool.Command.StartsWith("toolkit:remote-health ",StringComparison.Ordinal))
             script=Library("RemoteHealth")+"\n"+script;
+        if(tool.Command==Timeline.Command)
+            script=Library("Timeline")+"\n"+script;
         return new CommandStep(PowerShell, Arguments(script))
         {
             Fields = fields,
@@ -191,6 +193,28 @@ internal static class ToolkitActions
         foreach(var (key,value) in fields)info.Environment["WTK_"+key]=value;
         PrepareChild(info);
         return info;
+    }
+
+    // Passes each JSON line on as it arrives. Finished is false when the time limit ended the read.
+    internal static async Task<(bool Finished,string Error)> ReadLinesAsync(ProcessStartInfo start,TimeSpan limit,Action<string> line,CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(limit);
+        using var child=new Process{StartInfo=start};
+        try
+        {
+            if(!child.Start())throw new IOException("Windows PowerShell did not start.");
+            var error=child.StandardError.ReadToEndAsync(timeout.Token);
+            while(await child.StandardOutput.ReadLineAsync(timeout.Token) is string text)
+                if(text.StartsWith('{'))line(text);
+            await child.WaitForExitAsync(timeout.Token);
+            string problem=(await error).Trim();
+            token.ThrowIfCancellationRequested();
+            return (true,problem);
+        }
+        catch(OperationCanceledException) when(!token.IsCancellationRequested){return (false,"");}
+        finally{try{if(!child.HasExited)child.Kill(true);}catch(Exception){}}
     }
 
     internal static async Task<string[]> DevicesAsync(string key, bool localOnly)
