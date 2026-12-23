@@ -366,6 +366,37 @@ public partial class MainWindow
             Check(!Cleaner.Remove(oldFile),"recursive cleanup rechecks age");
             File.SetLastWriteTimeUtc(archive,aged);
             Check(Cleaner.Remove(Cleaner.Scan(recursive,default).Single()) && Directory.Exists(nested),"recursive fixture only");
+            int active=0,peak=0;
+            object gate=new();
+            var local=DiagnosticEngine.RunLocalGroups(RoutePlan.All[0],default,async (group,key,ct)=>{
+                lock(gate)peak=Math.Max(peak,++active);
+                try{
+                    if(key=="office"){
+                        var child=new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe")){
+                            RedirectStandardOutput=true,RedirectStandardError=true,UseShellExecute=false,CreateNoWindow=true,
+                            ArgumentList={"-NoProfile","-NonInteractive","-Command","Start-Sleep -Seconds 15"}};
+                        child.Environment.Remove("PSModulePath");
+                        return await DiagnosticEngine.ReadChild(child,group,new(){{key,"Office"}},TimeSpan.FromMilliseconds(500),ct);
+                    }
+                    await System.Threading.Tasks.Task.Delay(50,ct);
+                    return [new(key??group,group,"Info","sample","")];
+                }finally{lock(gate)active--;}
+            }).GetAwaiter().GetResult();
+            Check(peak is >=1 and <=3 && local.Count==7 && local.Single(x=>x.Id=="office").Evidence.StartsWith("Timed out")
+                && local.Count(x=>x.Status=="Info")==6,"isolated timeout preserves six other groups within concurrency limit");
+            using(var cancel=new System.Threading.CancellationTokenSource()){
+                try{
+                    DiagnosticEngine.RunLocalGroups(RoutePlan.All[2],cancel.Token,async (group,key,ct)=>{
+                        cancel.Cancel();
+                        await System.Threading.Tasks.Task.Delay(1000,ct);
+                        return [];
+                    }).GetAwaiter().GetResult();
+                    throw new Exception("Cancellation ignored");
+                }catch(OperationCanceledException){Check(true,"local provider cancellation");}
+            }
+            foreach(string slow in new[]{"usb","office"})
+                Check(!DiagnosticEngine.InPartition(slow,null) && DiagnosticEngine.InPartition(slow,slow)
+                    && !DiagnosticEngine.InPartition("bios",slow) && DiagnosticEngine.InPartition("bios",null),"isolated "+slow);
             return 0;
         }
         catch(Exception ex){Console.Error.WriteLine(ex);return 1;}

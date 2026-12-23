@@ -30,9 +30,14 @@ Probe 'camera' 'Webcam and camera privacy' 'Review Privacy and security > Camera
 }
 Probe 'office' 'Microsoft Office installation and activation' 'Confirm licensing under File > Account. Some subscription licenses are not listed by Windows.' 'Repair Microsoft Office' {
     $c=Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration' -ErrorAction SilentlyContinue
-    $licenses=@(Get-CimInstance SoftwareLicensingProduct -Filter "Name LIKE 'Office%' AND PartialProductKey IS NOT NULL" -ErrorAction SilentlyContinue)
+    try{
+        $licenses=@(Get-CimInstance SoftwareLicensingProduct -Property Name,LicenseStatus -Filter "ApplicationID='0ff1ce15-a989-479d-af46-f275c6370663' AND PartialProductKey IS NOT NULL" -OperationTimeoutSec 5 -ErrorAction Stop)
+    }catch{$licenses=@()}
     $installs=@(Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object DisplayName -match '^Microsoft (Office|365)' | Select-Object -First 4)
     $state=if(!$licenses.Count){'activation unavailable'}else{($licenses|ForEach-Object {"$($_.Name): $($_.LicenseStatus) (1 means licensed)"}) -join '; '}
+    if(!$licenses.Count -and !$installs.Count -and !$c.ProductReleaseIds -and !$c.VersionToReport){
+        Result Unknown 'No Office installation or licensing information available.';return
+    }
     $info="$($c.ProductReleaseIds) $($c.VersionToReport) $($installs.DisplayName -join ', ') / $state"
     if($licenses.Count -and !($licenses.LicenseStatus -contains 1)){Result Review $info}else{Detail $info}
 }

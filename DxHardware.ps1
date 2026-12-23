@@ -42,12 +42,38 @@ Probe 'gpu' 'Graphics and display drivers' 'Compare the driver version with the 
     $g=Get-CimInstance Win32_VideoController
     Detail (($g|ForEach-Object {"$($_.Name) / driver $($_.DriverVersion) / $($_.CurrentHorizontalResolution) x $($_.CurrentVerticalResolution)"}) -join '; ')
 }
+# Read only display names and timestamps. Never include the raw device listing.
+function Read-UsbHistory {
+    $rows=& "$env:SystemRoot\System32\pnputil.exe" /enum-devices /bus USB /properties
+    if($LASTEXITCODE -ne 0){return}
+    $device=$null
+    for($i=0;$i -lt $rows.Count-1;$i++){
+        if($rows[$i] -match '^\S'){$device=$null;continue}
+        if($rows[$i] -notmatch '^\s+DEVPKEY_Device_(DeviceDesc|FriendlyName|LastArrivalDate|LastRemovalDate)\s+\['){continue}
+        $key=$Matches[1]
+        if($rows[$i+1] -notmatch '^\s{8,}\S'){continue}
+        $value=$rows[$i+1].Trim()
+        if($key -eq 'DeviceDesc' -or $key -eq 'FriendlyName'){$device=$value;continue}
+        $stamp=[datetime]::MinValue
+        if($device -and [datetime]::TryParse($value,[ref]$stamp) -and $stamp.Year -gt 1601){
+            [pscustomobject]@{When=$stamp;What=$key;Device=$device}
+        }
+    }
+}
 Probe 'usb' 'USB connection history' 'Compare timestamps with the reported disconnect. Older devices may not retain these properties.' 'Connected USB devices' {
-    $list=Get-PnpDevice | Where-Object InstanceId -like 'USB\*' | Select-Object -First 40
-    $history=@(foreach($d in $list){
-        $prop=Get-PnpDeviceProperty -InstanceId $d.InstanceId -KeyName DEVPKEY_Device_LastArrivalDate,DEVPKEY_Device_LastRemovalDate -ErrorAction SilentlyContinue
-        foreach($item in $prop){if($item.Data -is [datetime]){[pscustomobject]@{When=$item.Data;What=$item.KeyName;Device=$d.FriendlyName}}}
-    })
+    try{$history=@(Read-UsbHistory)}catch{$history=@()}
+    if(!$history.Count){
+        $list=@(Get-PnpDevice | Where-Object InstanceId -like 'USB\*' | Select-Object -First 40)
+        if(!$list.Count){Result Info 'No recorded USB devices.';return}
+        $names=@{}
+        foreach($d in $list){$names[$d.InstanceId]=$d.FriendlyName}
+        $props=Get-PnpDeviceProperty -InstanceId $list.InstanceId -KeyName DEVPKEY_Device_LastArrivalDate,DEVPKEY_Device_LastRemovalDate -ErrorAction SilentlyContinue
+        $history=@(foreach($item in $props){
+            if($item.Data -is [datetime]){
+                [pscustomobject]@{When=$item.Data;What=$item.KeyName;Device=$names[$item.InstanceId]}
+            }
+        })
+    }
     Detail (($history|Sort-Object When -Descending|Select-Object -First 12|ForEach-Object {"$($_.When) $($_.What -replace 'DEVPKEY_Device_Last','') $($_.Device)"}) -join [Environment]::NewLine)
 }
 Probe 'monitor' 'Monitor identifiers' 'Verify that the expected displays are detected. Some docks hide the serial number.' 'Device Manager' {

@@ -98,3 +98,48 @@ foreach($mappingState in 'Disconnected','Error','OK'){
     $result=& "$source\DxDomain.ps1" | ConvertFrom-Json
     Assert-Reading maps (@{Disconnected='Info';Error='Review';OK='OK'}[$mappingState]) '^Z:'
 }
+
+function Get-CimInstance($ClassName,$Property,$Filter,$ErrorAction,$OperationTimeoutSec){
+    if($blocked){throw 'Provider unavailable'}
+    if($OperationTimeoutSec -ne 5){throw 'Missing licensing deadline'}
+    if($ClassName -ne 'SoftwareLicensingProduct' -or $Property -notcontains 'LicenseStatus' -or
+        $Filter -notmatch 'ApplicationID=' -or $Filter -notmatch 'PartialProductKey IS NOT NULL'){throw 'Broad query'}
+    [pscustomobject]@{Name='Office Example';LicenseStatus=0}
+}
+$wanted='office'
+$result=& "$source\DxApps.ps1" | ConvertFrom-Json
+Assert-Reading office Review 'Office Example'
+& {
+    $blocked=$true
+    function Get-ItemProperty($Path,$ErrorAction){
+        if($Path -like '*ClickToRun*'){[pscustomobject]@{ProductReleaseIds='FixtureOffice';VersionToReport='16'}}
+    }
+    $result=& "$source\DxApps.ps1" | ConvertFrom-Json
+    Assert-Reading office Info 'FixtureOffice.*activation unavailable'
+}
+function Get-PnpDevice {foreach($n in 1..4){[pscustomobject]@{InstanceId="USB\$n";FriendlyName="Device$n"}}}
+function Get-PnpDeviceProperty($InstanceId,$KeyName,$ErrorAction){
+    if($InstanceId.Count -ne 4){throw 'Not batched'}
+    [pscustomobject]@{InstanceId=$InstanceId[2];Data=Get-Date;KeyName='Arrival'}
+}
+$wanted='usb'
+& {
+    function pnputil.exe {
+        $global:LASTEXITCODE=0
+        'Instance ID: PRIVATE'
+        '    DEVPKEY_Device_DeviceDesc [String]:'
+        '        Fixture'
+        '    DEVPKEY_Device_LastArrivalDate [FILETIME]:'
+        '        2026-01-01 12:00:00'
+        'Instance ID: PRIVATE'
+        '    DEVPKEY_Device_LastRemovalDate [FILETIME]:'
+        '        2026-02-01 12:00:00'
+    }
+    $body=(Get-Content "$source\DxHardware.ps1" -Raw).Replace('"$env:SystemRoot\System32\pnputil.exe"','pnputil.exe')
+    $result=& ([scriptblock]::Create($body)) | ConvertFrom-Json
+    Assert-Reading usb Info 'LastArrivalDate Fixture'
+    if($result.Evidence -match 'PRIVATE|LastRemovalDate'){throw 'Raw listing disclosed'}
+    function pnputil.exe {throw 'Unsupported command'}
+    $result=& ([scriptblock]::Create($body)) | ConvertFrom-Json
+    Assert-Reading usb Info Device3
+}

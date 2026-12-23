@@ -84,12 +84,16 @@ internal static class DiagnosticEngine
         return reader.ReadToEnd();
     }
 
-    internal static async Task<List<Observation>> RunGroup(string group,Request request,CancellationToken token)
+    internal static bool InPartition(string key,string? isolated)=>
+        isolated==null ? key is not ("usb" or "office") : key==isolated;
+
+    internal static async Task<List<Observation>> RunGroup(string group,Request request,CancellationToken token,string? isolated=null)
     {
         if((group=="Joined" && !request.Directory) || (group=="Active"&&!request.Online))
             throw new InvalidOperationException("Active checks were not selected.");
         var script=Script(group);
         var keys=Regex.Matches(script,@"(?m)^Probe '([^']+)' '([^']+)'").Cast<Match>()
+            .Where(m=>InPartition(m.Groups[1].Value,isolated))
             .Where(m=>request.Plan.Wants(m.Groups[1].Value)||group=="Active")
             .Where(m=>m.Groups[1].Value!="route" || request.Deep)
             .ToDictionary(m=>m.Groups[1].Value,m=>m.Groups[2].Value);
@@ -102,10 +106,16 @@ internal static class DiagnosticEngine
         start.Environment["WTT_TESTS"]=string.Join(",",keys.Keys);
         start.Environment["WTT_DOMAIN"]=request.Profile.DnsName;
         start.Environment["WTT_IP"]=request.Profile.TestIP;
+        return await ReadChild(start,group,keys,TimeSpan.FromSeconds(group=="Active" || group=="Joined"?65:38),token);
+    }
+
+    internal static async Task<List<Observation>> ReadChild(ProcessStartInfo start,string group,
+        Dictionary<string,string> keys,TimeSpan limit,CancellationToken token)
+    {
         List<Observation> results=[];
         string missing="No result. The provider may be blocked or missing.";
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
-        timeout.CancelAfter(TimeSpan.FromSeconds(group=="Active" || group=="Joined"?65:38));
+        timeout.CancelAfter(limit);
         token.ThrowIfCancellationRequested();
         using var child=new Process{StartInfo=start};
         try
@@ -133,6 +143,25 @@ internal static class DiagnosticEngine
         return results;
     }
 
+    internal static async Task<List<Observation>> RunLocalGroups(RoutePlan plan,CancellationToken token,
+        Func<string,string?,CancellationToken,Task<List<Observation>>> run)
+    {
+        var jobs=new List<(string Group,string? Key)>();
+        foreach(var group in plan.Modules)
+            if(group!="Joined")jobs.Add((group,null));
+        foreach(var (group,key) in new[]{("Hardware","usb"),("Apps","office")})
+            if(plan.Modules.Contains(group) && plan.Wants(key))jobs.Add((group,key));
+
+        // Preserve display order regardless of which PowerShell child finishes first.
+        var results=new List<Observation>[jobs.Count];
+        var options=new ParallelOptions{MaxDegreeOfParallelism=3,CancellationToken=token};
+        await Parallel.ForEachAsync(Enumerable.Range(0,jobs.Count),options,async (index,ct)=>{
+            var job=jobs[index];
+            results[index]=await run(job.Group,job.Key,ct);
+        }).ConfigureAwait(false);
+        return results.SelectMany(group=>group).ToList();
+    }
+
     internal static async Task<DiagnosticReport> Run(Request req,IProgress<string> progress,IProgress<Pulse> graph,CancellationToken token)
     {
         var p=req.Plan;
@@ -145,17 +174,19 @@ internal static class DiagnosticEngine
             rows.Add(new("health."+m.Name,m.Name,m.Status,m.Value,m.Guidance,m.Name switch{
                 "Windows drive"=>"Cleanup","Processor"=>"Top CPU processes","Memory"=>"Top memory processes","Disk activity"=>"Resource Monitor",_=>""}));
         if(p.Modules.Contains("Lan")||req.Online)rows.AddRange(await NetworkProbe.Local(req.Profile,token));
-        foreach(string part in req.Directory ? p.Modules.Append("Joined").Distinct() : p.Modules.AsEnumerable())
+        rows.AddRange(await RunLocalGroups(p,token,(group,key,ct)=>{
+            string label=key?.ToUpperInvariant() ?? group switch{
+                "Pc"=>"Windows events","Lan"=>"network settings",_=>group.ToLowerInvariant()};
+            progress.Report("Checking "+label+".");
+            return RunGroup(group,req,ct,key);
+        }));
+        if(req.Directory)
         {
-            token.ThrowIfCancellationRequested();
-            if(part=="Joined"&&!req.Directory)
-            {
-                rows.Add(new("passive","Directory tests","Info","Online domain and mapped drive tests skipped.","Enable domain checks to contact your directory and mapped drives."));
-                continue;
-            }
-            progress.Report("Checking "+(part=="Pc"?"Windows events":part=="Lan"?"network settings":part=="Joined"?"directory connectivity":part.ToLowerInvariant())+"…");
-            rows.AddRange(await RunGroup(part,req,token));
+            progress.Report("Checking directory connectivity.");
+            rows.AddRange(await RunGroup("Joined",req,token));
         }
+        else if(p.Modules.Contains("Joined"))
+            rows.Add(new("passive","Directory tests","Info","Online domain and mapped drive tests skipped.","Enable domain checks to contact your directory and mapped drives."));
         if(req.Online)
         {
             progress.Report("Measuring reachability and latency…");

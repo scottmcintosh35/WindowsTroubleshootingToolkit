@@ -53,6 +53,10 @@ Open **Department profile** within Diagnostics. Use Example, edit it, then choos
 
 Replace example hosts with approved destinations. Up to 20 named local services and 10 exact host and port pairs are supported. MinimumMbps applies to Ethernet. Expected maps the ID printed on a finding to a case-insensitive text fragment. A missing reading is Unknown. Text matching can depend on Windows language and is only an aid to comparison. Never store credentials in a profile.
 
+### Timing Office and USB checks
+
+From Windows PowerShell 5.1, run .\Tests\Measure-Probes.ps1 in the source folder. The three samples per probe exclude shell startup. Output contains timing, status and coverage only. Compare rows with equivalent coverage. An installation-only result leaves Office activation unverified. The USB check reads timestamp properties from a local PnPUtil listing when available, with batched device properties as a fallback.
+
 ### Testing and limitations
 
 The source includes Tests/Run.ps1 for Windows x64 with the .NET 10 SDK and Windows PowerShell. It runs parser and mock checks, tests a disposable copy of the app, renders the interface and collects local diagnostic readings. The test suite exercises cleanup only on temporary fixtures. It skips live endpoint, domain, share and internet checks and does not run catalog repairs or shutdowns.
