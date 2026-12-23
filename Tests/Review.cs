@@ -189,7 +189,7 @@ public partial class MainWindow
             Check(w.Cards.Items.OfType<Tool>().All(t=>!t.NeedsAdmin && !t.Confirm),"standard view");
             w.ToggleMode(w,new RoutedEventArgs());
             Check(w.Cards.Items.Count==162,"technician view");
-            Check(ReleaseMessage("v4.1.0").Contains("available") && ReleaseMessage("v4.0.0").Contains("No newer"),"offline version comparisons");
+            Check(ReleaseMessage("v"+(Version.Parse(BuildInfo.Version).Major+1)+".0.0").Contains("available") && ReleaseMessage("v"+BuildInfo.Version).Contains("No newer"),"offline version comparisons");
             Check(Ticket(snap,"Test Org",true).Contains(Environment.MachineName) && Ticket(snap,"Test Org",true).Contains("Test Org"),"ticket preview");
             var custom=Catalog.Parse(old)[0];
             Check(w.CustomConfirmation(custom,true) && !w.CustomConfirmation(custom,false),"elevated custom prompt");
@@ -408,6 +408,13 @@ public partial class MainWindow
             shell.Environment["WTK_host"]="example.test";
             ToolkitActions.PrepareChild(shell);
             Check(!shell.Environment.ContainsKey("PSModulePath") && shell.Environment["WTK_host"]=="example.test","clean Windows PowerShell environment");
+            Check(w.Title.EndsWith(BuildInfo.Version) && BuildInfo.Agent.EndsWith(BuildInfo.Version) &&
+                snap.Export(true).Contains(BuildInfo.Version) && SupportBundle.Html(diag).Contains(BuildInfo.Version),"assembly version in UI and reports");
+            Check(prefs.Data.SavedDepartment==null,"department opt-in default");
+            prefs.Save(prefs.Data with{SavedDepartment=profile});
+            Check(new MainWindow(new Preferences(path))._department.Asset==profile.Asset,"department restored");
+            prefs.Save(prefs.Data with{SavedDepartment=null});
+            Check(new Preferences(path).Data.SavedDepartment==null && !File.ReadAllText(path).Contains(profile.Asset),"department forgotten");
             return 0;
         }
         catch(Exception ex){Console.Error.WriteLine(ex);return 1;}

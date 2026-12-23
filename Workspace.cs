@@ -64,7 +64,7 @@ public partial class MainWindow
 
     private void ApplyWorkspace()
     {
-        Brand.Text=string.IsNullOrWhiteSpace(_prefs.Data.Organization)?"Toolkit 4.0":_prefs.Data.Organization;
+        Brand.Text=string.IsNullOrWhiteSpace(_prefs.Data.Organization)?"Toolkit "+BuildInfo.Version:_prefs.Data.Organization;
         Brand.ToolTip=Brand.Text;
         HeaderIcon.Source=SettingsWindow.Decode(_prefs.Data.Logo) is {} logo ? logo :
             Icon is System.Windows.Media.Imaging.BitmapFrame { Decoder: { } decoder }
@@ -170,7 +170,7 @@ public partial class MainWindow
     internal static string ReleaseMessage(string? tag)
     {
         if(!Version.TryParse(tag?.TrimStart('v','V'),out var v))return "Release tag was not recognized.";
-        return v>new Version(4,0,0)?$"Version {v} available on GitHub. Review it before installing.":$"Latest public tag {v}. No newer stable build found.";
+        return v>Version.Parse(BuildInfo.Version)?$"Version {v} available on GitHub. Review it before installing.":$"Latest public tag {v}. No newer stable build found.";
     }
 
     private async void CheckRelease()
@@ -181,7 +181,7 @@ public partial class MainWindow
         {
             using var client=new HttpClient(new HttpClientHandler {AllowAutoRedirect=false})
                 {Timeout=TimeSpan.FromSeconds(10),MaxResponseContentBufferSize=1048576};
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("WindowsTroubleshootingToolkit/4.0.0");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(BuildInfo.Agent);
             var data=await client.GetStringAsync("https://api.github.com/repos/scottmcintosh35/WindowsTroubleshootingToolkit/releases/latest");
             using var doc=JsonDocument.Parse(data);
             Append(ReleaseMessage(doc.RootElement.GetProperty("tag_name").GetString()));

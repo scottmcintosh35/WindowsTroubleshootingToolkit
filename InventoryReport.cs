@@ -49,9 +49,9 @@ internal static class InventoryReport
             td,th{vertical-align:top;text-align:left;overflow-wrap:anywhere;padding:8px 12px;border-bottom:1px solid #d8e1eb}
             th{width:32%}footer{margin-top:24px;font-size:13px;color:#476180}
             @media print{body{margin:0;padding:0;font-size:10pt}}
-            </style></head><body><header>WINDOWS TROUBLESHOOTING TOOLKIT &nbsp; / &nbsp; 4.0.0</header>
+            </style></head><body><header>WINDOWS TROUBLESHOOTING TOOLKIT &nbsp; / &nbsp; @VERSION@</header>
             <h1>System inventory</h1>
-            """);
+            """.Replace("@VERSION@",BuildInfo.Version));
         foreach (var group in rows.GroupBy(r => r.Section))
         {
             page.Append($"<h2>{E(group.Key)}</h2><table>");

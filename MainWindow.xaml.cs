@@ -403,6 +403,8 @@ public partial class MainWindow : Window
     {
         _prefs = prefs;
         InitializeComponent();
+        Title+=" "+BuildInfo.Version;
+        _department=prefs.Data.SavedDepartment ?? new Department();
         // WPF can pick a small frame from a multi-size icon when it is used as a regular image.
         HeaderIcon.Source = Icon is BitmapFrame { Decoder: { } decoder }
             ? decoder.Frames.MaxBy(frame => frame.PixelWidth) : Icon;

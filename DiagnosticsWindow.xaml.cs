@@ -30,10 +30,14 @@ public partial class MainWindow
     {
         if(_diagnostics==null)
         {
-            var window=new DiagnosticsWindow(_department){Owner=this};
+            var window=new DiagnosticsWindow(_department,_prefs.Data.SavedDepartment!=null){Owner=this};
             _diagnostics=window;
             window.Closed+=(_,_)=>_diagnostics=null;
-            window.ProfileChanged+=d=>_department=d;
+            window.ProfileChanged+=(d,remember)=>{
+                if(remember || _prefs.Data.SavedDepartment!=null)
+                    _prefs.Save(_prefs.Data with {SavedDepartment=remember?d:null});
+                _department=d;
+            };
             window.Locate+=name=>{
                 window.Hide();
                 Activate();
@@ -61,12 +65,14 @@ public partial class DiagnosticsWindow : Window
     private CancellationTokenSource? _run;
     private readonly List<int?> _points=[];
     internal event Action<string>? Locate;
-    internal event Action<Department>? ProfileChanged;
+    private bool _remember;
+    internal event Action<Department,bool>? ProfileChanged;
 
-    internal DiagnosticsWindow(Department profile)
+    internal DiagnosticsWindow(Department profile,bool remember=false)
     {
         InitializeComponent();
         _profile=profile;
+        _remember=remember;
         Height=Math.Min(Height,SystemParameters.WorkArea.Height);
         foreach(var plan in RoutePlan.All)
         {
@@ -296,8 +302,10 @@ public partial class DiagnosticsWindow : Window
     }
     private void ProfileClick(object sender,RoutedEventArgs e)
     {
-        var (win,root,bar)=Dialog("Department profile","Edit this session’s JSON or open a saved profile. Use service names and individual authorized hosts. Expected matches a text fragment in a finding by ID. Save as writes a separate file. Apply uses the current values until the toolkit exits.",640);
+        var (win,root,bar)=Dialog("Department profile","Edit this session’s JSON or open a saved profile. Use service names and individual authorized hosts. Expected matches a text fragment in a finding by ID. Save as writes a separate file. Apply saves a profile only if requested. Uncheck and apply to forget it.",640);
         string Format(Department d)=>JsonSerializer.Serialize(d,Department.Json);
+        var remember=new CheckBox{Content="Remember this profile in local preferences (plain text)",IsChecked=_remember,Foreground=Foreground,Margin=new Thickness(0,0,0,10)};
+        DockTop(root,remember);
         var box=EditBox("Profile JSON",Format(_profile));
         root.Children.Add(box);
         Add(win,bar,"Open",()=>{
@@ -315,8 +323,10 @@ public partial class DiagnosticsWindow : Window
             if(save.ShowDialog(win)==true)File.WriteAllText(save.FileName,data);
         });
         Add(win,bar,"Apply",()=>{
-            _profile=Department.Parse(box.Text);
-            ProfileChanged?.Invoke(_profile);
+            var next=Department.Parse(box.Text);
+            ProfileChanged?.Invoke(next,remember.IsChecked==true);
+            _remember=remember.IsChecked==true;
+            _profile=next;
             SelectPlan(_plan);win.Close();
         });
         Add(win,bar,"Cancel",win.Close);

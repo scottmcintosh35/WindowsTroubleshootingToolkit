@@ -145,8 +145,8 @@ internal static class SupportBundle
             article{border-top:1px solid #cdd8e1;padding:10px 0;break-inside:avoid}p{white-space:pre-wrap;overflow-wrap:anywhere}
             strong{color:#066044}small{color:#536779}.Review{color:#944500}.Critical{color:#ad1a29}.Unknown,.Info{color:#405777}
             aside{padding:15px;background:#ecf5fa;border-left:5px solid #277d9f;margin-bottom:24px}
-            </style><body><header>WINDOWS TROUBLESHOOTING TOOLKIT 4.0.0</header>
-            """);
+            </style><body><header>WINDOWS TROUBLESHOOTING TOOLKIT @VERSION@</header>
+            """.Replace("@VERSION@",BuildInfo.Version));
         text.Append($"<h1>{H(r.Plan)}</h1><p>{H(r.Department)} · {r.Time:u} · Windows {H(r.Build)}</p><aside><b>{H(r.Summary)}</b><p>{H(r.Conclusion)}</p></aside>");
         if(r.Latency.Count>0)text.Append("<p>Latency samples in ms: "+string.Join(", ",r.Latency.Select(v=>v?.ToString()??"no reply"))+"</p>");
         foreach(var f in r.Checks)

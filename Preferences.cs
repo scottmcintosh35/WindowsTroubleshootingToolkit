@@ -15,6 +15,7 @@ internal sealed record Options
     public string? Logo { get; init; }
     public string Organization { get; init; }="";
     public bool Standard { get; init; }
+    public Department? SavedDepartment { get; init; }
     public bool CheckUpdates { get; init; }
     public Dictionary<string,string[]> Profiles { get; init; }=new();
     public bool Remember { get; init; }
@@ -43,6 +44,7 @@ internal sealed class Preferences
             var value=JsonSerializer.Deserialize<Options>(_snapshot);
             if (value?.Favorites==null || value.Profiles==null || value.Organization==null || value.Profiles.Values.Any(ids=>ids==null || ids.Any(string.IsNullOrWhiteSpace)) || value.Recent==null || value.Recent.Any(x=>x==null || x.Id==null))
                 throw new InvalidDataException("Invalid preferences.");
+            value.SavedDepartment?.Validate();
             Data=value with { Size=Math.Clamp(value.Size,12,24),
                 Recent=value.Remember ? value.Recent.Take(50).ToList() : [] };
         }

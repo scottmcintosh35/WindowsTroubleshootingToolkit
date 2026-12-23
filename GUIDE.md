@@ -36,7 +36,7 @@ The local plan starts with live tests, domain access and profile endpoints off. 
 
 ### Department profiles
 
-Open **Department profile** within Diagnostics. Use Example, edit it, then choose Save as to keep a separate JSON file in a private location. Apply keeps the profile for this app session. Open it again after restarting. This is separate from maintenance profiles and tools.json.
+Open **Department profile** within Diagnostics. Use Example, edit it, then choose Save as to keep a separate JSON file in a private location. Apply uses the profile for this session. Select Remember before applying to store it in plaintext account preferences. Uncheck and apply to forget it. Network tests still require consent. This is separate from maintenance profiles and tools.json.
 
 ```json
 {
