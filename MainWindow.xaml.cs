@@ -896,6 +896,7 @@ public partial class MainWindow : Window
             StandardOutputEncoding = step.Fields is null ? OutputEncoding(name) : new UTF8Encoding(false),
             StandardErrorEncoding = step.Fields is null ? OutputEncoding(name) : new UTF8Encoding(false)
         };
+        ToolkitActions.PrepareChild(info);
         if (step.Fields is not null)
             foreach (var (key, value) in step.Fields) info.Environment["WTK_" + key] = value;
         foreach (var arg in step.Arguments) info.ArgumentList.Add(arg);

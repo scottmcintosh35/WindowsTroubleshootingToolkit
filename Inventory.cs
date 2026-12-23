@@ -82,6 +82,7 @@ internal static class Inventory
             StandardOutputEncoding = Encoding.UTF8,
             ArgumentList = { "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", await reader.ReadToEndAsync(token) }
         };
+        ToolkitActions.PrepareChild(options);
         using var child = Process.Start(options) ?? throw new InvalidOperationException();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
         limit.CancelAfter(TimeSpan.FromSeconds(35));

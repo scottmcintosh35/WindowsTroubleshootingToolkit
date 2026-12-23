@@ -1,6 +1,10 @@
 $ErrorActionPreference='Stop'
 $source=Split-Path $PSScriptRoot
-& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -File "$PSScriptRoot\Probes.ps1"
+$modules=$env:PSModulePath
+try {
+    $env:PSModulePath=$null
+    & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -File "$PSScriptRoot\Probes.ps1"
+} finally {$env:PSModulePath=$modules}
 if ($LASTEXITCODE) {throw "Probe tests failed"}
 $dest=Join-Path ([IO.Path]::GetTempPath()) ("ToolkitTest-"+[Guid]::NewGuid())
 New-Item -ItemType Directory $dest | Out-Null

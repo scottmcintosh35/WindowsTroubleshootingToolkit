@@ -103,6 +103,7 @@ internal static class DiagnosticEngine
             WorkingDirectory=Environment.SystemDirectory,UseShellExecute=false,CreateNoWindow=true,
             RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,
             ArgumentList={"-NoLogo","-NonInteractive","-NoProfile","-Command",Script("Common")+"\n"+script}};
+        ToolkitActions.PrepareChild(start);
         start.Environment["WTT_TESTS"]=string.Join(",",keys.Keys);
         start.Environment["WTT_DOMAIN"]=request.Profile.DnsName;
         start.Environment["WTT_IP"]=request.Profile.TestIP;

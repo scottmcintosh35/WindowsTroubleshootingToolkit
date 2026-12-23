@@ -14,6 +14,12 @@ namespace WindowsTroubleshootingToolkit;
 // field text into PowerShell source. There is no general-purpose shell action.
 internal static class ToolkitActions
 {
+    internal static void PrepareChild(ProcessStartInfo info)
+    {
+        if(Path.GetFileNameWithoutExtension(info.FileName).Equals("powershell",StringComparison.OrdinalIgnoreCase))
+            info.Environment.Remove("PSModulePath");
+    }
+
     private static string PowerShell => Path.Combine(Environment.SystemDirectory,
         @"WindowsPowerShell\v1.0\powershell.exe");
 
@@ -172,6 +178,7 @@ internal static class ToolkitActions
         string body = "ConvertTo-Json -Compress -InputObject @(" + command +
                       " | Select-Object -ExpandProperty Name | Sort-Object -Unique)";
         foreach (string arg in Arguments(body)) info.ArgumentList.Add(arg);
+        PrepareChild(info);
         using var process = Process.Start(info) ?? throw new InvalidOperationException("Could not start PowerShell.");
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var output = process.StandardOutput.ReadToEndAsync();

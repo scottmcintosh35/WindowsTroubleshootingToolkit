@@ -381,7 +381,7 @@ public partial class MainWindow
                         var child=new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe")){
                             RedirectStandardOutput=true,RedirectStandardError=true,UseShellExecute=false,CreateNoWindow=true,
                             ArgumentList={"-NoProfile","-NonInteractive","-Command","Start-Sleep -Seconds 15"}};
-                        child.Environment.Remove("PSModulePath");
+                        ToolkitActions.PrepareChild(child);
                         return await DiagnosticEngine.ReadChild(child,group,new(){{key,"Office"}},TimeSpan.FromMilliseconds(500),ct);
                     }
                     await System.Threading.Tasks.Task.Delay(50,ct);
@@ -403,6 +403,11 @@ public partial class MainWindow
             foreach(string slow in new[]{"usb","office"})
                 Check(!DiagnosticEngine.InPartition(slow,null) && DiagnosticEngine.InPartition(slow,slow)
                     && !DiagnosticEngine.InPartition("bios",slow) && DiagnosticEngine.InPartition("bios",null),"isolated "+slow);
+            var shell=new System.Diagnostics.ProcessStartInfo("PowerShell.exe"){UseShellExecute=false};
+            shell.Environment["PSModulePath"]="PS7";
+            shell.Environment["WTK_host"]="example.test";
+            ToolkitActions.PrepareChild(shell);
+            Check(!shell.Environment.ContainsKey("PSModulePath") && shell.Environment["WTK_host"]=="example.test","clean Windows PowerShell environment");
             return 0;
         }
         catch(Exception ex){Console.Error.WriteLine(ex);return 1;}
