@@ -1,0 +1,1837 @@
+[
+  {
+    "Category": "Networking",
+    "Label": "Ping a device",
+    "Description": "Check whether a device responds and how long each reply takes.",
+    "Command": "ping -n {count} {host}",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "Target host or IP",
+        "DefaultVal": "127.0.0.1"
+      },
+      {
+        "Key": "count",
+        "Label": "Ping count",
+        "DefaultVal": "4"
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false
+  },
+  {
+    "Category": "Networking",
+    "Label": "Continuous ping",
+    "Description": "Watch for dropped replies until you select Stop Process.",
+    "Command": "ping -t {host}",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "Target host or IP",
+        "DefaultVal": "127.0.0.1"
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false
+  },
+  {
+    "Category": "Networking",
+    "Label": "Trace route",
+    "Description": "See each network hop on the way to a destination.",
+    "Command": "tracert {host}",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "Target host or IP",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false
+  },
+  {
+    "Category": "Networking",
+    "Label": "Network details",
+    "Description": "Show adapter addresses, DNS servers and default gateways.",
+    "Command": "ipconfig /all",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false
+  },
+  {
+    "Category": "Networking",
+    "Label": "Flush DNS cache",
+    "Description": "Clear saved DNS answers so Windows looks up names again.",
+    "Command": "ipconfig /flushdns",
+    "Parameters": [],
+    "NeedsAdmin": true,
+    "Confirm": false
+  },
+  {
+    "Category": "Networking",
+    "Label": "Reset network stack",
+    "Description": "Reset Winsock and TCP/IP. This can disconnect you and reset static IP settings. Restart Windows afterward.",
+    "Command": "netsh winsock reset && netsh int ip reset",
+    "Parameters": [],
+    "NeedsAdmin": true,
+    "Confirm": true
+  },
+  {
+    "Category": "System",
+    "Label": "System summary (console)",
+    "Description": "List Windows version, hardware, startup time and installed fixes.",
+    "Command": "systeminfo",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false
+  },
+  {
+    "Category": "System",
+    "Label": "Check system files",
+    "Description": "Scan protected Windows files and repair damaged copies. Allow time to finish.",
+    "Command": "sfc /scannow",
+    "Parameters": [],
+    "NeedsAdmin": true,
+    "Confirm": false
+  },
+  {
+    "Category": "System",
+    "Label": "Repair Windows image",
+    "Description": "Use DISM to repair the Windows component store. This may use Windows Update.",
+    "Command": "DISM /Online /Cleanup-Image /RestoreHealth",
+    "Parameters": [],
+    "NeedsAdmin": true,
+    "Confirm": false
+  },
+  {
+    "Category": "System",
+    "Label": "Update installed apps",
+    "Description": "Use WinGet to upgrade all eligible apps. Save open work first. Installers may appear.",
+    "Command": "winget upgrade --all",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": true
+  },
+  {
+    "Category": "Disk & Power",
+    "Label": "Check a drive",
+    "Description": "Read the file system for errors without requesting repairs.",
+    "Command": "chkdsk {drive}",
+    "Parameters": [
+      {
+        "Key": "drive",
+        "Label": "Drive letter",
+        "DefaultVal": "C:"
+      }
+    ],
+    "NeedsAdmin": true,
+    "Confirm": false
+  },
+  {
+    "Category": "Disk & Power",
+    "Label": "Physical disk health",
+    "Description": "Show drive names, health, operating status and capacity in GB.",
+    "Command": "powershell -NoLogo -NoProfile -NonInteractive -Command \"$ErrorActionPreference = 'Stop'; Get-PhysicalDisk | Select-Object FriendlyName,HealthStatus,OperationalStatus,@{Name='GB';Expression={[math]::Round($_.Size / 1GB,1)}} | Format-Table -AutoSize | Out-String -Width 220\"",
+    "Parameters": [],
+    "NeedsAdmin": true,
+    "Confirm": false
+  },
+  {
+    "Category": "Disk & Power",
+    "Label": "Battery report",
+    "Description": "Save an HTML report of battery usage and capacity. The console shows its location.",
+    "Command": "powercfg /batteryreport",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false
+  },
+  {
+    "Category": "Disk & Power",
+    "Label": "Available sleep modes",
+    "Description": "Find which sleep and hibernation modes this computer supports.",
+    "Command": "powercfg /a",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false
+  },
+  {
+    "Category": "Remote & Processes",
+    "Label": "List running processes",
+    "Description": "Show running programs, process IDs and memory usage.",
+    "Command": "tasklist",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false
+  },
+  {
+    "Category": "Remote & Processes",
+    "Label": "End a process",
+    "Description": "Force all matching processes to close on this PC. Unsaved changes will be lost.",
+    "Command": "taskkill /F /IM {process}",
+    "Parameters": [
+      {
+        "Key": "process",
+        "Label": "Image name (e.g. notepad.exe)",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": true,
+    "Confirm": true
+  },
+  {
+    "Category": "Remote & Processes",
+    "Label": "Restart a remote PC",
+    "Description": "Restart the named PC. A delay above zero forces apps to close and may lose unsaved work. Stop Process cannot undo a scheduled restart.",
+    "Command": "shutdown /m \\\\{computer} /r /t {seconds}",
+    "Parameters": [
+      {
+        "Key": "computer",
+        "Label": "Remote PC name",
+        "DefaultVal": ""
+      },
+      {
+        "Key": "seconds",
+        "Label": "Delay in seconds",
+        "DefaultVal": "60"
+      }
+    ],
+    "NeedsAdmin": true,
+    "Confirm": true
+  },
+  {
+    "Category": "System & Hardware Management",
+    "Label": "Computer Management",
+    "Description": "Manage storage, local users and services in a single console.",
+    "Command": "compmgmt.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "System & Hardware Management",
+    "Label": "Device Manager",
+    "Description": "Update drivers, inspect hardware IDs and show hidden devices.",
+    "Command": "devmgmt.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "System & Hardware Management",
+    "Label": "Disk Management",
+    "Description": "Review partitions, assign drive letters and format volumes.",
+    "Command": "diskmgmt.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "System & Hardware Management",
+    "Label": "Services",
+    "Description": "Start or stop background services and change their startup settings.",
+    "Command": "services.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "System & Hardware Management",
+    "Label": "Event Viewer",
+    "Description": "Read System, Application and Security logs to investigate errors.",
+    "Command": "eventvwr.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "System & Hardware Management",
+    "Label": "Task Scheduler",
+    "Description": "Review scheduled tasks, automated scripts and their last results.",
+    "Command": "taskschd.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "System & Hardware Management",
+    "Label": "System Configuration",
+    "Description": "Review boot options, startup services and diagnostic startup.",
+    "Command": "msconfig",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "System & Hardware Management",
+    "Label": "System Information",
+    "Description": "Explore detailed hardware, BIOS, driver and software information.",
+    "Command": "msinfo32",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Security, Users & Policy",
+    "Label": "Local Group Policy Editor",
+    "Description": "Review computer and user policies on Pro, Enterprise or Education editions.",
+    "Command": "gpedit.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Security, Users & Policy",
+    "Label": "Local Users and Groups",
+    "Description": "Manage local accounts and membership in groups such as Administrators.",
+    "Command": "lusrmgr.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Security, Users & Policy",
+    "Label": "Certificate Manager (Local Computer)",
+    "Description": "Inspect machine-level SSL/TLS certificates and trusted root authorities.",
+    "Command": "certlm.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Security, Users & Policy",
+    "Label": "Certificate Manager (Current User)",
+    "Description": "View personal certificates and trusted roots for the account running this toolkit.",
+    "Command": "certmgr.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Security, Users & Policy",
+    "Label": "Windows Defender Firewall (Advanced)",
+    "Description": "Inspect inbound and outbound rules for ports, programs and services.",
+    "Command": "wf.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Security, Users & Policy",
+    "Label": "Local Security Policy",
+    "Description": "Review password policies, user rights and security auditing settings.",
+    "Command": "secpol.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Diagnostics & Performance",
+    "Label": "Resource Monitor",
+    "Description": "Track CPU, memory, disk activity, network connections and open handles in real time.",
+    "Command": "resmon",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Diagnostics & Performance",
+    "Label": "Performance Monitor",
+    "Description": "Chart performance counters and configure data collector sets.",
+    "Command": "perfmon",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Diagnostics & Performance",
+    "Label": "Reliability Monitor",
+    "Description": "See a timeline of application crashes, Windows updates and critical errors.",
+    "Command": "perfmon /rel",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Diagnostics & Performance",
+    "Label": "Windows Memory Diagnostic",
+    "Description": "Open the RAM test options. Save work before choosing to restart in the Windows dialog.",
+    "Command": "mdsched",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Networking & Remote",
+    "Label": "Shared Folders",
+    "Description": "Inspect network shares, active sessions and files opened remotely.",
+    "Command": "fsmgmt.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Networking & Remote",
+    "Label": "ODBC Data Sources (64-bit)",
+    "Description": "Configure 64-bit SQL and other database connections, drivers and data sources.",
+    "Command": "odbcad32",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Classic Control Panel",
+    "Description": "Browse classic Windows settings and administrative tools.",
+    "Command": "control",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Open Legacy Devices and Printers",
+    "Description": "View installed printers and devices in the classic Control Panel. Open print queues, printer properties and preferences.",
+    "Command": "shell:::{A8A91A66-3A7D-4424-8D24-04E180695C7A}",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Print Management",
+    "Description": "Inspect printer queues, ports and installed drivers. Requires the Print Management feature.",
+    "Command": "printmanagement.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Network Connections",
+    "Description": "View network adapters and edit their properties, IP addresses and DNS settings.",
+    "Command": "ncpa.cpl",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Sound Devices",
+    "Description": "Choose playback and recording devices and adjust sound settings.",
+    "Command": "mmsys.cpl",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Programs and Features",
+    "Description": "Uninstall or repair desktop applications and review Windows features.",
+    "Command": "appwiz.cpl",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "System Properties",
+    "Description": "Change the computer name and review advanced settings and environment variables.",
+    "Command": "sysdm.cpl",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Power Options",
+    "Description": "Choose a power plan and adjust sleep and display timeouts.",
+    "Command": "powercfg.cpl",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true
+  },
+  {
+    "Category": "Printer Troubleshooting",
+    "Label": "Restart Print Spooler",
+    "Description": "Restart the local printing service. Printing on all local queues will pause briefly.",
+    "Command": "toolkit:restart-spooler",
+    "Parameters": [],
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Printer Troubleshooting",
+    "Label": "Clear stuck print queue",
+    "Description": "Cancel every pending job on the selected local printer, including other users’ jobs. Restarting the spooler briefly affects all local printers.",
+    "Command": "toolkit:clear-queue {printer}",
+    "Parameters": [
+      {
+        "Key": "printer",
+        "Label": "Installed printer",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Printer Troubleshooting",
+    "Label": "Installed printers",
+    "Description": "Show printer names, drivers, ports, sharing and status.",
+    "Command": "toolkit:printers",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Printer Troubleshooting",
+    "Label": "Printer connectivity test",
+    "Description": "Check whether the printer responds on its print port. Change port 9100 to 631 for IPP or 515 for LPR.",
+    "Command": "toolkit:printer-tcp {host} {port}",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "Printer name or IP",
+        "DefaultVal": ""
+      },
+      {
+        "Key": "port",
+        "Label": "Printer port",
+        "DefaultVal": "9100"
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Printer Troubleshooting",
+    "Label": "Print test page",
+    "Description": "Send one Windows test page to the selected printer. This uses paper and toner.",
+    "Command": "toolkit:test-page {printer}",
+    "Parameters": [
+      {
+        "Key": "printer",
+        "Label": "Installed printer",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Printer Troubleshooting",
+    "Label": "Printer driver management",
+    "Description": "Open the Drivers tab in Print Server Properties to inspect installed printer drivers.",
+    "Command": "printui /s /t2",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Printer Troubleshooting",
+    "Label": "Add network printer",
+    "Description": "Connect this account to a shared printer on a trusted print server. Windows may request a driver or administrator approval.",
+    "Command": "toolkit:add-printer {computer} {share}",
+    "Parameters": [
+      {
+        "Key": "computer",
+        "Label": "Print server name",
+        "DefaultVal": ""
+      },
+      {
+        "Key": "share",
+        "Label": "Printer share name",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Printer Troubleshooting",
+    "Label": "Print Server Properties",
+    "Description": "Manage forms, ports, drivers and advanced settings for local printing.",
+    "Command": "printui /s",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Advanced Networking",
+    "Label": "Release and renew IP",
+    "Description": "Refresh the DHCP lease on one adapter. This can disconnect remote sessions. Run locally and allow renewal to finish.",
+    "Command": "toolkit:renew {adapter}",
+    "Parameters": [
+      {
+        "Key": "adapter",
+        "Label": "Network adapter",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Advanced Networking",
+    "Label": "DNS lookup",
+    "Description": "Resolve a host name or look up the DNS name for an IP address.",
+    "Command": "nslookup {host}",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "Host or IP address",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Advanced Networking",
+    "Label": "TCP port connectivity",
+    "Description": "Test one service on a known host. Check a single TCP connection with a five-second timeout.",
+    "Command": "toolkit:tcp {host} {port}",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "Host or IP address",
+        "DefaultVal": ""
+      },
+      {
+        "Key": "port",
+        "Label": "TCP port",
+        "DefaultVal": "443"
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Advanced Networking",
+    "Label": "Restart network adapter",
+    "Description": "Disable and re-enable the selected adapter. This can disconnect remote sessions. Run locally.",
+    "Command": "toolkit:restart-adapter {adapter}",
+    "Parameters": [
+      {
+        "Key": "adapter",
+        "Label": "Network adapter",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Advanced Networking",
+    "Label": "Active connections",
+    "Description": "List local TCP connections, listening ports, UDP endpoints and process IDs.",
+    "Command": "netstat -ano",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Advanced Networking",
+    "Label": "Routing table",
+    "Description": "Display network destinations, gateways, interfaces and route metrics.",
+    "Command": "route print",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Advanced Networking",
+    "Label": "View ARP cache",
+    "Description": "Show recently learned IPv4 addresses and their hardware addresses.",
+    "Command": "arp -a",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Advanced Networking",
+    "Label": "Clear ARP cache",
+    "Description": "Clear local IPv4 neighbor cache entries on all adapters. Windows will relearn them as traffic resumes.",
+    "Command": "netsh interface ip delete arpcache",
+    "Parameters": [],
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Advanced Networking",
+    "Label": "Wi-Fi signal information",
+    "Description": "Show Wi-Fi signal strength, radio type and link speed for wireless interfaces.",
+    "Command": "netsh wlan show interfaces",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Advanced Networking",
+    "Label": "Public IP address",
+    "Description": "Contact api.ipify.org over HTTPS to display your public IP. This external service will see your outbound IP address.",
+    "Command": "toolkit:public-ip",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Advanced Networking",
+    "Label": "Network adapter properties",
+    "Description": "Review link speed, MAC address, interface status and driver versions.",
+    "Command": "toolkit:adapters",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Advanced Networking",
+    "Label": "Continuous connection monitor",
+    "Description": "Track reply times, packet loss and running averages until you click Stop Process.",
+    "Command": "toolkit:monitor {host} {interval}",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "Host or IP address",
+        "DefaultVal": ""
+      },
+      {
+        "Key": "interval",
+        "Label": "Interval in seconds",
+        "DefaultVal": "2"
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Advanced System Properties",
+    "Description": "Adjust performance, user profiles, startup and recovery settings.",
+    "Command": "SystemPropertiesAdvanced",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Environment Variables",
+    "Description": "View or edit user and system environment variables, including PATH.",
+    "Command": "rundll32.exe sysdm.cpl,EditEnvironmentVariables",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "User Accounts",
+    "Description": "Manage local sign-in options and user accounts.",
+    "Command": "netplwiz",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Credential Manager",
+    "Description": "Open the current account’s Windows and web credential settings.",
+    "Command": "control /name Microsoft.CredentialManager",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Internet Options",
+    "Description": "Review proxy, connection and advanced Internet settings.",
+    "Command": "inetcpl.cpl",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Folder Options",
+    "Description": "Set File Explorer options for hidden files, extensions and search.",
+    "Command": "control folders",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Mouse Properties",
+    "Description": "Adjust buttons, pointers, wheel scrolling and pointer speed.",
+    "Command": "main.cpl",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Date and Time",
+    "Description": "Review the system clock, time zone and synchronization options.",
+    "Command": "timedate.cpl",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Region Settings",
+    "Description": "Change regional number, currency, date and time formats.",
+    "Command": "intl.cpl",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Windows Features",
+    "Description": "Review optional Windows components and turn features on or off.",
+    "Command": "optionalfeatures",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Registry Editor",
+    "Description": "Inspect the Windows registry. Incorrect edits can prevent Windows or apps from starting.",
+    "Command": "regedit",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "System Restore",
+    "Description": "Open the restore wizard to review available restore points. Restoring can remove recent apps and drivers.",
+    "Command": "rstrui",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "DirectX Diagnostics",
+    "Description": "Inspect graphics and audio hardware, drivers and DirectX details.",
+    "Command": "dxdiag",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Character Map",
+    "Description": "Find symbols and special characters and copy them to the clipboard.",
+    "Command": "charmap",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "On-Screen Keyboard",
+    "Description": "Open a keyboard you can use with a mouse or touch screen.",
+    "Command": "osk",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Legacy Windows",
+    "Label": "Remote Desktop Connection",
+    "Description": "Start the Windows Remote Desktop client and choose a destination PC.",
+    "Command": "mstsc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.3"
+  },
+  {
+    "Category": "Active Directory & Policy",
+    "Label": "Group Policy results",
+    "Description": "Show policies applied to the current Windows account. Use the HTML report for computer policy.",
+    "Command": "gpresult /scope user /r",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Active Directory & Policy",
+    "Label": "Group Policy HTML report",
+    "Description": "Save a detailed report in Documents and open it in your browser. Review it before sharing.",
+    "Command": "gpresult /h GroupPolicy.html",
+    "Parameters": [],
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Active Directory & Policy",
+    "Label": "Force Group Policy update",
+    "Description": "Reapply user and computer policies on this PC. Some changes may require a later sign-out or restart.",
+    "Command": "gpupdate /force /wait:300",
+    "Parameters": [],
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Active Directory & Policy",
+    "Label": "Check domain trust",
+    "Description": "Check this PC’s secure channel to Active Directory. For domain members only.",
+    "Command": "toolkit:trust-check",
+    "Parameters": [],
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Active Directory & Policy",
+    "Label": "Repair domain trust",
+    "Description": "Test first, then repair a broken secure channel on this member PC using your current authorized Windows account. Sign-in may be affected.",
+    "Command": "toolkit:trust-repair",
+    "Parameters": [],
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Active Directory & Policy",
+    "Label": "Find domain controller",
+    "Description": "Show the sign-in server for this session and locate a controller for this PC’s joined domain.",
+    "Command": "toolkit:domain-controller",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Active Directory & Policy",
+    "Label": "Time server status",
+    "Description": "Check the Windows Time source, last successful synchronization and clock status.",
+    "Command": "w32tm /query /status",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Active Directory & Policy",
+    "Label": "Synchronize time",
+    "Description": "Ask Windows Time to resync this computer with its configured time source. The clock may change.",
+    "Command": "w32tm /resync",
+    "Parameters": [],
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Active Directory & Policy",
+    "Label": "Current user and SID",
+    "Description": "Show the Windows account and security identifier running this toolkit.",
+    "Command": "whoami /user",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Active Directory & Policy",
+    "Label": "User group membership",
+    "Description": "Display the security groups in your current Windows sign-in token.",
+    "Command": "whoami /groups",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Active Directory & Policy",
+    "Label": "Active Directory Users and Computers",
+    "Description": "Open ADUC to manage domain users and computers. Requires the RSAT AD DS tools.",
+    "Command": "dsa.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Active Directory & Policy",
+    "Label": "Group Policy Management",
+    "Description": "Open GPMC to review domain Group Policy objects and links. Requires RSAT Group Policy Management.",
+    "Command": "gpmc.msc",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Remote Support",
+    "Label": "Remote Desktop to a PC",
+    "Description": "Open Remote Desktop Connection for a specific computer. Windows handles authentication.",
+    "Command": "mstsc /v:{target}",
+    "Parameters": [
+      {
+        "Key": "target",
+        "Label": "Remote PC name or IPv4",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Remote Support",
+    "Label": "Quick Assist",
+    "Description": "Open Microsoft Quick Assist. Share a session only with a helper you trust.",
+    "Command": "ms-quick-assist:",
+    "Parameters": [],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Remote Support",
+    "Label": "Remote Computer Management",
+    "Description": "Open Computer Management for one named PC. Verify the computer name before making changes.",
+    "Command": "compmgmt.msc /computer:{target}",
+    "Parameters": [
+      {
+        "Key": "target",
+        "Label": "Remote PC name or IPv4",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Remote Support",
+    "Label": "Remote Event Viewer",
+    "Description": "Open Event Viewer for the selected PC. Remote Event Log access must be available.",
+    "Command": "eventvwr.exe {target}",
+    "Parameters": [
+      {
+        "Key": "target",
+        "Label": "Remote PC name or IPv4",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Remote Support",
+    "Label": "Remote Services",
+    "Description": "Open the selected PC’s Services console. Verify the computer name before changing a service.",
+    "Command": "services.msc /computer:{target}",
+    "Parameters": [
+      {
+        "Key": "target",
+        "Label": "Remote PC name or IPv4",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Remote Support",
+    "Label": "Remote Shared Folders",
+    "Description": "Open the Shared Folders console for one authorized PC to review shares, sessions and open files.",
+    "Command": "fsmgmt.msc /computer:{target}",
+    "Parameters": [
+      {
+        "Key": "target",
+        "Label": "Remote PC name or IPv4",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "OpenWindow": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Remote Support",
+    "Label": "Remote uptime",
+    "Description": "Show the last boot time and uptime on one PC using Windows Remote Management. Use a DNS name when possible.",
+    "Command": "toolkit:uptime {target}",
+    "Parameters": [
+      {
+        "Key": "target",
+        "Label": "Remote PC name or IPv4",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Remote Support",
+    "Label": "Remote logged-in users",
+    "Description": "Show active and disconnected user sessions on the named PC. Requires permission to query sessions.",
+    "Command": "quser /server:{target}",
+    "Parameters": [
+      {
+        "Key": "target",
+        "Label": "Remote PC name or IPv4",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Remote Support",
+    "Label": "Open administrative share",
+    "Description": "Open an authorized drive share such as C$ or ADMIN$ in File Explorer using Windows permissions.",
+    "Command": "explorer \\\\{target}\\{adminshare}",
+    "Parameters": [
+      {
+        "Key": "target",
+        "Label": "Remote PC name or IPv4",
+        "DefaultVal": ""
+      },
+      {
+        "Key": "adminshare",
+        "Label": "Administrative share",
+        "DefaultVal": "C$"
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "OpenWindow": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Remote Support",
+    "Label": "Wake-on-LAN",
+    "Description": "Send one wake request on the local network. Use the wired MAC address of a PC configured for Wake-on-LAN.",
+    "Command": "toolkit:wake {mac}",
+    "Parameters": [
+      {
+        "Key": "mac",
+        "Label": "MAC address (six hex pairs)",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Remote Support",
+    "Label": "Shut down a remote PC",
+    "Description": "Power off the named computer. A delay above zero forces applications to close and can lose unsaved work. Notify users first.",
+    "Command": "shutdown /m \\\\{target} /s /t {seconds}",
+    "Parameters": [
+      {
+        "Key": "target",
+        "Label": "Remote PC name or IPv4",
+        "DefaultVal": ""
+      },
+      {
+        "Key": "seconds",
+        "Label": "Delay in seconds",
+        "DefaultVal": "60"
+      }
+    ],
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Remote Support",
+    "Label": "Cancel pending shutdown",
+    "Description": "Abort a pending Windows shutdown or restart on the named PC before its timer expires.",
+    "Command": "shutdown /a /m \\\\{target}",
+    "Parameters": [
+      {
+        "Key": "target",
+        "Label": "Remote PC name or IPv4",
+        "DefaultVal": ""
+      }
+    ],
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.4"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Verify protected files",
+    "Description": "Check Windows system files for damage without replacing them. A full scan may take several minutes.",
+    "Command": "sfc /verifyonly",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Check image status",
+    "Description": "See whether Windows already marked its repair files as damaged. This quick check skips a full scan.",
+    "Command": "DISM /Online /Cleanup-Image /CheckHealth",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Scan the Windows image",
+    "Description": "Run a deeper check of the files Windows uses for repairs. This can take several minutes and does not repair files.",
+    "Command": "DISM /Online /Cleanup-Image /ScanHealth",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Review component storage",
+    "Description": "See how much space Windows update components use and whether cleanup is recommended.",
+    "Command": "DISM /Online /Cleanup-Image /AnalyzeComponentStore",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Clean up old components",
+    "Description": "Remove superseded component versions to free disk space. Removed copies cannot be recovered here. Let cleanup finish.",
+    "Command": "DISM /Online /Cleanup-Image /StartComponentCleanup",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Find device problems",
+    "Description": "List devices that report a problem so you can look up the error code in Device Manager.",
+    "Command": "pnputil /enum-devices /problem",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Rescan hardware",
+    "Description": "Ask Windows to detect hardware again. This can install drivers and briefly interrupt connected devices.",
+    "Command": "pnputil /scan-devices",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Check backup writers",
+    "Description": "Look for Windows snapshot providers reporting backup errors. Review the state and last error for each writer.",
+    "Command": "vssadmin list writers",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Repair & Maintenance",
+    "Label": "Find sleep blockers",
+    "Description": "See which programs and drivers are asking Windows to stay awake. Nothing is closed.",
+    "Command": "powercfg /requests",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "1.6"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Repair Windows, then verify files",
+    "Description": "Run DISM RestoreHealth, then SFC repair only if DISM succeeds. Windows Update may be used. Do not interrupt.",
+    "Command": "toolkit:guided-repair",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Reset Windows Update cache",
+    "Description": "Close Windows Update first. Stops update services temporarily and renames the update cache. Update history display may reset. Keep the backup until updates work.",
+    "Command": "toolkit:update-reset",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Reset Microsoft Store cache",
+    "Description": "Close the Store first. Windows clears its local cache and may reopen the Store.",
+    "Command": "toolkit:store-reset",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Restart Windows Explorer",
+    "Description": "Close file transfers first. The taskbar and folder windows in this session will close and restart.",
+    "Command": "toolkit:explorer-restart",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Refresh Windows icons",
+    "Description": "Ask Windows to clear its icon cache and reload icons. Desktop icons may blink.",
+    "Command": "toolkit:icons-refresh",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Rebuild Search index",
+    "Description": "Open Indexing Options. Choose Advanced, then Rebuild. Search results may be incomplete while indexing.",
+    "Command": "toolkit:search-index",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Register Windows Installer",
+    "Description": "Re-register the Windows Installer engines. Close all installation programs before proceeding.",
+    "Command": "toolkit:installer-repair",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Windows activation and license",
+    "Description": "List Windows edition and activation status without displaying product keys. Status 1 means licensed.",
+    "Command": "toolkit:license-state",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Create restore point",
+    "Description": "Save a system restore checkpoint before repairs. Requires System Protection and a supported Windows edition.",
+    "Command": "toolkit:restore-new",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "List restore points",
+    "Description": "Show available system checkpoints and creation times.",
+    "Command": "toolkit:restore-show",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Check pending updates",
+    "Description": "Query the configured Windows Update source. This can contact your update server. No updates will be installed.",
+    "Command": "toolkit:update-check",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.2"
+  },
+  {
+    "Category": "Advanced Repair",
+    "Label": "Restart one Windows service",
+    "Description": "Restart one of Windows Search, Windows Audio, Print Spooler, BITS or Windows Update. Work using that service may pause.",
+    "Command": "toolkit:service-cycle {service}",
+    "NeedsAdmin": true,
+    "Confirm": true,
+    "AddedIn": "2.2",
+    "Parameters": [
+      {
+        "Key": "service",
+        "Label": "Service name",
+        "DefaultVal": "WSearch"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "IPv4 subnet calculator",
+    "Description": "Calculate the network, address range, mask and broadcast locally. No traffic is sent.",
+    "Command": "toolkit:subnet {address} {prefix}",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3",
+    "Parameters": [
+      {
+        "Key": "address",
+        "Label": "IPv4 address",
+        "DefaultVal": "192.168.1.15"
+      },
+      {
+        "Key": "prefix",
+        "Label": "Prefix length",
+        "DefaultVal": "24"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Save IP profile",
+    "Description": "Save a named IPv4 snapshot of one adapter under Documents for comparison or manual restoration. Includes internal network details.",
+    "Command": "toolkit:ip-save {adapter} {profile}",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.3",
+    "Parameters": [
+      {
+        "Key": "adapter",
+        "Label": "Adapter",
+        "DefaultVal": "Ethernet"
+      },
+      {
+        "Key": "profile",
+        "Label": "Profile name",
+        "DefaultVal": "Office"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Review saved IP profiles",
+    "Description": "Read named snapshots in Documents. Compare with the current settings before applying values in Adapter Properties.",
+    "Command": "toolkit:ip-view",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "DHCP lease details",
+    "Description": "Check lease start, expiration, addressing and DHCP server details.",
+    "Command": "toolkit:lease",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Wi-Fi signal monitor",
+    "Description": "Sample wireless connection details every three seconds for one minute. Stop Process ends it early. Windows location settings may restrict details.",
+    "Command": "toolkit:wifi-live",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Adapter statistics",
+    "Description": "Read sent and received bytes, errors and discarded packets for local adapters.",
+    "Command": "toolkit:net-stats",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Internet connectivity",
+    "Description": "Resolve the chosen host and test an HTTPS port connection. Only use a destination you trust.",
+    "Command": "toolkit:web-test {host}",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.3",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "Destination",
+        "DefaultVal": "www.microsoft.com"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Compare DNS servers",
+    "Description": "Ask each configured IPv4 resolver on connected adapters about one name. Displays response times and results.",
+    "Command": "toolkit:dns-compare {host}",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.3",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "DNS name",
+        "DefaultVal": "www.microsoft.com"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Packet loss sample",
+    "Description": "Send twenty pings to one device. A firewall can block replies. Use Continuous connection monitor for longer tests.",
+    "Command": "toolkit:loss-test {host}",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.3",
+    "Parameters": [
+      {
+        "Key": "host",
+        "Label": "Device",
+        "DefaultVal": "127.0.0.1"
+      }
+    ]
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Export network configuration",
+    "Description": "Write adapter, DNS and route details to a timestamped text file in Documents. Review identifiers before sharing.",
+    "Command": "toolkit:net-export",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "VPN connection status",
+    "Description": "List Windows VPN profiles, tunnel type and connection state. Third-party VPNs may use separate software.",
+    "Command": "toolkit:vpn-info",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Network Technician",
+    "Label": "Network driver information",
+    "Description": "Read installed network driver providers, versions and dates.",
+    "Command": "toolkit:nic-driver",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.3"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Local account status",
+    "Description": "List local account names, lockout indicators and disabled status. Domain users are outside this check.",
+    "Command": "toolkit:local-state",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Local password expiration",
+    "Description": "Read password change and expiration dates for local accounts. Blank dates may indicate non-expiring passwords.",
+    "Command": "toolkit:expiry",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Manage local accounts",
+    "Description": "Open Windows account settings to manage other users. Review the selected account before making changes.",
+    "Command": "toolkit:users-panel",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Mapped network drives",
+    "Description": "List drive letters and paths for the current session. Run unelevated to see standard user mappings.",
+    "Command": "toolkit:maps",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Manage drive mappings",
+    "Description": "Open This PC. Use Map network drive or Disconnect network drive in Explorer with your normal account.",
+    "Command": "toolkit:map-manage",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Add or remove printers",
+    "Description": "Open Printers & scanners to add a queue or select a printer and remove it using Windows controls.",
+    "Command": "toolkit:printer-admin",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Set default printer",
+    "Description": "Make one installed printer your default for this account. Windows automatic default management may override this selection.",
+    "Command": "toolkit:printer-default {printer}",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.4",
+    "Parameters": [
+      {
+        "Key": "printer",
+        "Label": "Installed printer",
+        "DefaultVal": "Microsoft Print to PDF"
+      }
+    ]
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Search installed software",
+    "Description": "Find desktop apps by part of the display name. Reads registry listings for this PC and account.",
+    "Command": "toolkit:apps-find {app}",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4",
+    "Parameters": [
+      {
+        "Key": "app",
+        "Label": "Part of app name",
+        "DefaultVal": "Office"
+      }
+    ]
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Manage startup apps",
+    "Description": "Open Startup Apps to review programs that launch when you sign in.",
+    "Command": "toolkit:startup-panel",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Dell service tag / BIOS serial",
+    "Description": "Read the manufacturer, model and service tag locally. On other PCs this is the BIOS serial number.",
+    "Command": "toolkit:service-tag",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "BitLocker protection status",
+    "Description": "Review encryption progress and protection status. Excludes recovery keys.",
+    "Command": "toolkit:bitlocker-state",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Repair Microsoft Office",
+    "Description": "Open Programs and Features. Select Microsoft Office or Microsoft 365, choose Change and review the repair options. Save documents first.",
+    "Command": "toolkit:office-manage",
+    "NeedsAdmin": false,
+    "Confirm": true,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Recent errors and warnings",
+    "Description": "Display up to 40 recent system and application events from the last day. Messages may contain identifying details.",
+    "Command": "toolkit:recent-errors",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Connected USB devices",
+    "Description": "Show local USB devices, class and Windows status.",
+    "Command": "toolkit:usb-info",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Help Desk",
+    "Label": "Computer summary for tickets",
+    "Description": "Create a short local support summary with computer name, model, Windows build, memory and disk space. Select and copy the needed lines.",
+    "Command": "toolkit:ticket-summary",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.4"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Top CPU processes",
+    "Description": "Show a short processor sample normalized to logical processors. Includes process ID.",
+    "Command": "toolkit:top-cpu",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Top memory processes",
+    "Description": "List the fifteen largest working sets. Shared pages can count toward several processes.",
+    "Command": "toolkit:top-ram",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Process I/O activity",
+    "Description": "Rank read and write traffic across files, network and devices. For disk alone use the Resource Monitor Disk tab.",
+    "Command": "toolkit:top-io",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Network utilization",
+    "Description": "Show received and sent data per adapter and a percentage of reported link capacity. Virtual adapters may overlap.",
+    "Command": "toolkit:net-rate",
+    "NeedsAdmin": false,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Recent boot times",
+    "Description": "Compare up to ten Windows startup measurements from the diagnostics log.",
+    "Command": "toolkit:boot-times",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Startup performance impact",
+    "Description": "Show applications and services flagged for slow startup. Use Task Manager Startup apps for current impact ratings.",
+    "Command": "toolkit:startup-cost",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Battery wear estimate",
+    "Description": "Compare reported full and design capacities. Open the battery report card for history. Unsupported batteries can omit this data.",
+    "Command": "toolkit:battery-state",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Hardware temperatures",
+    "Description": "Display available ACPI thermal zones and storage sensors. A zone is not necessarily a CPU core.",
+    "Command": "toolkit:thermal",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  },
+  {
+    "Category": "Performance",
+    "Label": "Drive reliability counters",
+    "Description": "Show available SMART-related wear, operating hours and read or write errors. Some controllers hide these readings.",
+    "Command": "toolkit:storage-health",
+    "NeedsAdmin": true,
+    "Confirm": false,
+    "AddedIn": "2.5"
+  }
+]

@@ -21,9 +21,6 @@
     <EmbeddedResource Include="Dx*.ps1" LogicalName="Toolkit.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Inventory.ps1" LogicalName="Toolkit.Inventory.ps1"/>
     <EmbeddedResource Include="tools.json" LogicalName="Toolkit.DefaultTools.json" />
-    <None Update="tools.json" CopyToOutputDirectory="PreserveNewest"
-          CopyToPublishDirectory="Never" ExcludeFromSingleFile="true">
-      <CopyToPublishDirectory Condition="'$(PublishExternalTools)' == 'true'">PreserveNewest</CopyToPublishDirectory>
-    </None>
+    <EmbeddedResource Include="CatalogV4.json" LogicalName="Toolkit.CatalogV4.json" />
   </ItemGroup>
 </Project>

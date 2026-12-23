@@ -266,16 +266,4 @@ internal static class FieldActions
             throw new InvalidDataException("Restore the required flags for "+tool.Label);
         return true;
     }
-
-    internal static List<Tool> Merge(List<Tool> configured,List<Tool> stock,ref string? notice)
-    {
-        var known=configured.Select(t=>t.Command.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        if(!configured.Any(t=>t.AddedIn is "1.4" or "1.6" || Items.ContainsKey(t.Command)))return configured;
-        var markers=configured.Select(t=>t.AddedIn).ToHashSet();
-        int n=configured.Count;
-        foreach(var item in stock.Where(t=>Items.ContainsKey(t.Command)))
-            if(!markers.Contains(item.AddedIn) && known.Add(item.Command))configured.Add(item);
-        if(n!=configured.Count)notice=(notice+" Additional tools available in memory. Your catalog is unchanged.").Trim();
-        return configured;
-    }
 }

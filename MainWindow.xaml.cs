@@ -109,53 +109,39 @@ internal static class Catalog
     internal static List<Tool> Load(string defaults, out string? notice)
     {
         notice = null;
-        if (!File.Exists(Location))
+        var stock=Parse(defaults);
+        if (!File.Exists(Location)) return stock;
+        var configured=Parse(File.ReadAllText(Location));
+        // Never update the baseline when changing built-ins. Compare parsed values
+        // so whitespace and default properties do not turn old copies into overrides.
+        using var stream=typeof(Catalog).Assembly.GetManifestResourceStream("Toolkit.CatalogV4.json")!;
+        using var reader=new StreamReader(stream);
+        var baseline=Parse(reader.ReadToEnd());
+        var unchanged=baseline.Select(x=>JsonSerializer.Serialize(x)).ToHashSet();
+        var current=stock.ToArray();
+        var replaced=new HashSet<int>();
+        foreach(var item in configured)
         {
-            try
-            {
-                using var file = new FileStream(Location, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                using var writer = new StreamWriter(file, new UTF8Encoding(false));
-                writer.Write(defaults);
-            }
-            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
-            {
-                if (!File.Exists(Location))
-                {
-                    notice = $"Using built-in tools. Could not create {Location}: {ex.Message}";
-                    return Parse(defaults);
-                }
-            }
+            if(unchanged.Contains(JsonSerializer.Serialize(item)))continue;
+            int index=Array.FindIndex(current,x=>x.Category==item.Category && x.Label==item.Label);
+            // A renamed item in a full legacy copy still has its original command.
+            if(index<0 && configured.Count>=105 && current.Count(x=>x.Command==item.Command)==1 &&
+                configured.Count(x=>x.Command==item.Command)==1)
+                index=Array.FindIndex(current,x=>x.Command==item.Command);
+            if(index>=0 && replaced.Add(index))stock[index]=item;
+            else stock.Add(item);
         }
-        var configured = Parse(File.ReadAllText(Location));
-        if (configured.Any(t => t.AddedIn == "1.6")) return FieldActions.Merge(configured,Parse(defaults),ref notice);
-        bool modern = configured.Any(t => t.AddedIn == "1.4");
-        bool version13 = configured.Any(t => t.AddedIn == "1.3");
-        var stock = Parse(defaults);
-        var commands = configured.Select(t => t.Command.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        bool hasOriginalCommands = stock.Where(t => t.AddedIn is null && !t.OpenWindow)
-            .All(t => commands.Contains(t.Command));
-        bool original = hasOriginalCommands && configured.All(t => !t.OpenWindow);
-        bool oldWindows = commands.Contains("printmanagement.msc") && commands.Contains("control");
-        int before = configured.Count;
-        foreach (var item in stock)
-        {
-            if (FieldActions.Items.ContainsKey(item.Command)) continue;
-            if (item.AddedIn == "1.6")
-            {
-                if ((modern || version13 || hasOriginalCommands || oldWindows) && commands.Add(item.Command))
-                    configured.Add(item);
-                continue;
-            }
-            if (modern) continue;
-            bool upgrade = item.AddedIn == "1.4" && (version13 || hasOriginalCommands || oldWindows)
-                || !version13 && (original ||
-                    (item.AddedIn == "1.3" && (hasOriginalCommands || oldWindows)) ||
-                    (WindowsShortcut.IsDevicesAndPrinters(item.Command) && commands.Contains("printmanagement.msc")));
-            if (upgrade && commands.Add(item.Command)) configured.Add(item);
+        notice="Applied customizations over built-in tools. Your tools.json is unchanged.";
+        return stock;
+    }
+
+    internal static List<Tool> Startup(string defaults,out string? notice)
+    {
+        try{return Load(defaults,out notice);}
+        catch(Exception ex){
+            notice=$"Cannot load {Location}. Using built-in tools. Correct the file and reload. {ex.Message}";
+            return Parse(defaults);
         }
-        if (configured.Count > before)
-            notice = $"Added {configured.Count - before} tools for this session. Your existing tools.json is unchanged.";
-        return FieldActions.Merge(configured,stock,ref notice);
     }
 }
 
@@ -523,7 +509,7 @@ public partial class MainWindow : Window
         try
         {
             string defaults = Catalog.Defaults();
-            var tools = Catalog.Load(defaults, out string? notice);
+            var tools = _tools.Count==0 ? Catalog.Startup(defaults,out string? notice) : Catalog.Load(defaults,out notice);
             _builtIns.Clear();
             foreach (var item in Catalog.Parse(defaults)) _builtIns.Add(JsonSerializer.Serialize(item));
             _tools = tools;
@@ -540,6 +526,7 @@ public partial class MainWindow : Window
             SetStatus("Ready", "#6DE4B0");
             Append($"Loaded {_tools.Count} tools. Select a card to begin.");
             if (notice != null) Append(notice);
+            if (notice?.StartsWith("Cannot load")==true) SetStatus("Catalog error - using built-ins", "#FFCF87");
         }
         catch (Exception ex)
         {
@@ -717,6 +704,8 @@ public partial class MainWindow : Window
         return true;
     }
 
+    private bool CustomConfirmation(Tool tool,bool elevated)=>elevated && !_builtIns.Contains(JsonSerializer.Serialize(tool));
+
     private async Task RunSelectedAsync()
     {
         if(!_batch)_restartRequired=false;
@@ -744,7 +733,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { Warn($"Check the command in tools.json.\n\n{ex.Message}"); return; }
 
-        bool customAdmin = _admin && !_builtIns.Contains(JsonSerializer.Serialize(tool));
+        bool customAdmin = CustomConfirmation(tool,_admin);
         string preview = string.Join(" &&\n", steps.Select(step => step.Preview));
         if(PreviewOnly.IsChecked==true)
         {

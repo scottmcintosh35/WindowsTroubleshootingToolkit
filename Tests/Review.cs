@@ -52,7 +52,11 @@ public partial class MainWindow
             Check(Maintenance.Change(new CommandStep("DISM.exe",["/Online","/Cleanup-Image","/RestoreHealth"])),"resolved policy");
             Check(stock.Where(t=>t.Command.StartsWith("shutdown")).All(t=>t.Confirm && t.NeedsAdmin),"remote guards");
             var old=JsonSerializer.Serialize(stock.Take(105)).Replace("Ping a device","Custom ping");
-            Check(File.ReadAllText(Catalog.Location)==defaults,"isolated test catalog");
+            Check(!File.Exists(Catalog.Location) && Catalog.Load(defaults,out _).Count==162 && !File.Exists(Catalog.Location),"first launch without catalog write");
+            File.WriteAllText(Catalog.Location,defaults);
+            Check(Catalog.Load(defaults.Replace("Ping a device","Updated ping"),out _)[0].Label=="Updated ping","old full copy inherits update");
+            File.WriteAllText(Catalog.Location,"{");
+            Check(Catalog.Startup(defaults,out var warning).Count==162 && warning!.Contains("Cannot load") && File.ReadAllText(Catalog.Location)=="{","invalid catalog preserved");
             try
             {
                 File.WriteAllText(Catalog.Location,old);
@@ -187,6 +191,8 @@ public partial class MainWindow
             Check(w.Cards.Items.Count==162,"technician view");
             Check(ReleaseMessage("v4.1.0").Contains("available") && ReleaseMessage("v4.0.0").Contains("No newer"),"offline version comparisons");
             Check(Ticket(snap,"Test Org",true).Contains(Environment.MachineName) && Ticket(snap,"Test Org",true).Contains("Test Org"),"ticket preview");
+            var custom=Catalog.Parse(old)[0];
+            Check(w.CustomConfirmation(custom,true) && !w.CustomConfirmation(custom,false),"elevated custom prompt");
             var offered=w._tools.Where(Eligible).ToList();
             Check(offered.All(t=>!t.OpenWindow && t.Inputs.Count==0 && !t.Command.Contains("shutdown")),"profile restrictions");
             var pro=new ProfilesWindow(prefs,offered,true);

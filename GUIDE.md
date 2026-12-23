@@ -75,7 +75,7 @@ Analyze folder ranks top-level folders and lists large files. Optional SHA-256 c
 
 DISM and SFC exit code 3010 means success with a restart required. The sequence continues and keeps the restart notice. Other failures stop it. No restart is launched. Use the individual cards for backup and status checks first. The update reset is a targeted cache rename with service restoration, leaving existing updates installed. Keep the backup for troubleshooting. The indexing card opens Windows' own rebuild controls. Service restart accepts WSearch, Audiosrv, Spooler, BITS or wuauserv. Use the same account as the affected user for profile tools. Never interrupt a repair.
 
-New cards use fixed recipes in FieldActions.cs. Input is sent through child environment variables. Existing recognized catalogs get missing releases in memory. A release marker in tools.json lets you customize that release's entries.
+New cards use fixed recipes in FieldActions.cs. Input is sent through child environment variables. See the catalog migration notes below.
 
 ## 2.3.0 · Network diagnostics
 
@@ -130,7 +130,7 @@ Nine new cards join three existing checks and repairs in this category. All nine
 
 Review component storage before cleanup. Cleanup removes superseded components without ResetBase. Find device problems before trying Rescan hardware, which can install drivers. Check backup writers and Find sleep blockers only list current state. Available options depend on the Windows build. The toolkit neither schedules nor forces a reboot after servicing. Review the utility output even when the exit code is zero.
 
-Existing SFC repair, DISM repair and DNS flush commands now prompt even with older flags. Recognized older catalogs receive missing 1.6 cards in memory only. Once a 1.6 marker is present, the catalog controls which cards to keep. Small unrelated custom catalogs are left alone. Install into a fresh directory and copy your reviewed tools.json beside the executable before first launch. Never extract over a customized installation.
+Existing SFC repair, DISM repair and DNS flush commands now prompt even with older flags. Install into a fresh directory and copy your reviewed tools.json beside the executable before first launch. Never extract over a customized installation.
 
 ## Dashboard · 1.5.0
 
@@ -185,7 +185,7 @@ The new shortcuts open Advanced System Properties, Environment Variables, User A
 
 ## Catalog upgrades
 
-Use a fresh folder for the complete catalog. Recognized v1.0 through v1.3 catalogs receive new entries in memory when the app loads them. Their external JSON files are left unchanged. A catalog with any entry marked AddedIn 1.4 is treated as customized. No catalog changes are required to upgrade from 1.4 to 1.5. To merge selected tools, copy entire objects from the new tools.json into your reviewed catalog and select **Reload tools**. Back up your file first. SupportTools.cs contains the approved remote window templates, field validation and domain checks. Keep command names, field keys, required confirmation and administrator flags intact.
+Use a fresh folder for the complete catalog.
 
 ToolkitActions.cs defines fixed Windows PowerShell routines for the toolkit: templates. Parameter values travel in child-process environment variables. Do not insert user input directly into scripts. The actions use built-in Windows PowerShell 5.1, PrintManagement, NetAdapter and CIM where available. They do not install modules. Interactive commands and arbitrary shell scripts are unsupported. The optional OpenWindow property selects a fixed shortcut in WindowsShortcut. Windows enforces its own permissions.
 
@@ -228,7 +228,7 @@ The build machine needs the SDK. A published self-contained EXE includes the req
 
 ## Review builds and safe tests
 
-Run Tests\Run.ps1 in PowerShell with a Windows .NET 10 SDK. Tests compile in a fresh temporary directory, render WPF off screen and inspect plans without starting tools. Published v4.0.0 binaries still target .NET 8. The following requirements apply to builds from this branch. The smaller EXE needs the x64 .NET 10 Desktop Runtime. The portable ZIP includes the runtime. Extract it first and keep its files together. Both generate tools.json when missing. These unsigned review builds have no automatic updater.
+Run Tests\Run.ps1 in PowerShell with a Windows .NET 10 SDK. Tests compile in a fresh temporary directory, render WPF off screen and inspect plans without starting tools. Published v4.0.0 binaries still target .NET 8. The following requirements apply to builds from this branch. The smaller EXE needs the x64 .NET 10 Desktop Runtime. The portable ZIP includes the runtime. Extract it first and keep its files together. Both use embedded defaults. These unsigned review builds have no automatic updater.
 
 To reproduce the two distribution types with a regular SDK use separate clean output folders.
 
@@ -240,12 +240,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 ## Deployment and configuration
 
 - For single-file publishing, distribute the EXE from the fresh publish folder. The project embeds the source catalog under the logical name `Toolkit.DefaultTools.json`. Native runtime components are bundled for self-extraction. Trimming is off and debug symbols are embedded.
-- The first launch in a writable folder creates `tools.json` next to the EXE. Later starts use that file. In a read-only folder without a catalog, the app logs a warning and uses the embedded defaults. An invalid existing file is preserved for correction. A failed reload leaves the last successful catalog in memory.
-- Normal builds also copy the JSON into their build output using `PreserveNewest`. To publish a separate, editable catalog along with the EXE, use the following command. Back up any site-specific catalog before replacing it.
-
-```powershell
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishExternalTools=true -o .\bin\managed-x64
-```
+- No catalog is written on launch. Create an optional tools.json beside the executable. Rows identical to the frozen v4 defaults inherit current fixes. Edited rows match by category and label. In full copies of 105 or more entries a unique command can also identify a renamed row. Other rows are added. Omitted tools inherit defaults. Invalid files produce a warning and startup falls back to built-ins. Failed reloads keep the last good catalog.
 
 **Treat the catalog like executable code.** For shared PCs, deploy the EXE and reviewed JSON in a folder where only trusted administrators can modify or replace files. Avoid elevating a copy from a shared writable folder. The app requests confirmation for changed or added entries when elevated. Input validation cannot make an untrusted command template safe.
 
