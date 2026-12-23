@@ -86,6 +86,7 @@ internal static class Health
             free==null || bytes==null ? Unknown("Windows drive") :
                 new("Windows drive",low?"Review":"OK",$"{bytes/1073741824d:0.#} GiB free ({free:0.#}%)",
                 low?"Under 10% or 5 GiB free. Review Storage settings before removing files.":"At least 10% and 5 GiB available."),
+            reboot.StartsWith("Info",StringComparison.Ordinal) ? new("Restart flags","Info",reboot,"File changes alone do not establish a required restart.") :
             reboot.StartsWith("Unknown",StringComparison.Ordinal) ? Unknown("Restart flags") :
                 new("Restart flags",pending?"Review":"OK",reboot,
                     pending?"Check Windows Update and plan a restart if required.":"Some installers use other indicators."),

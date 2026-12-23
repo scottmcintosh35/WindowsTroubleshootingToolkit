@@ -27,7 +27,8 @@ Probe 'offline' 'Offline Files synchronization' 'Open Sync Center to review conf
     ReviewIf ($errors.Count -gt 0) "Enabled: $($cache.Enabled) / active: $($cache.Active) / recent warning or error events: $($errors.Count)"
 }
 Probe 'maps' 'Mapped drive status' 'Compare the mappings in the affected user session. Enable domain checks to verify access.' 'Mapped network drives' {
-    $maps=@(Get-SmbMapping)
+    $maps=@(Get-SmbMapping | Where-Object LocalPath)
     if(!$maps){Detail 'No mappings in this session.';return}
-    ReviewIf (@($maps|Where-Object Status -ne OK).Count -gt 0) (($maps|ForEach-Object {"$($_.LocalPath) $($_.RemotePath) - $($_.Status)"}) -join '; ')
+    $state=if($maps | Where-Object Status -notin 'OK','Disconnected'){'Review'}elseif($maps.Status -contains 'Disconnected'){'Info'}else{'OK'}
+    Result $state (($maps|ForEach-Object {"$($_.LocalPath) $($_.RemotePath) - $($_.Status)"}) -join '; ')
 }

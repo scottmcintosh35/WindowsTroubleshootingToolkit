@@ -328,6 +328,11 @@ public partial class MainWindow
                 return System.Threading.Tasks.Task.CompletedTask;
             },()=>{}).GetAwaiter().GetResult();
             Check(completed==2 && w.StatusText.Text.Contains("restart required"),"profile retains restart");
+            foreach(var reason in new[]{"Windows Update","Windows servicing","pending file changes"}){
+                var flag=Inventory.FormatRestart([reason],false);
+                Check(Health.Evaluate(fake,60,30L<<30,flag,DateTimeOffset.UtcNow).Checks[1].Status==
+                    (reason=="pending file changes"?"Info":"Review"),"restart "+reason);
+            }
             return 0;
         }
         catch(Exception ex){Console.Error.WriteLine(ex);return 1;}

@@ -88,3 +88,13 @@ $deny=$true
 $result=& "$source\DxPc.ps1" | ConvertFrom-Json
 Assert-Reading disklog Unknown 'Unauthorized'
 $deny=$false
+
+$wanted='maps'
+function Get-SmbMapping {
+    [pscustomobject]@{LocalPath='';RemotePath='IPC$';Status='Error'}
+    [pscustomobject]@{LocalPath='Z:';Status=$mappingState}
+}
+foreach($mappingState in 'Disconnected','Error','OK'){
+    $result=& "$source\DxDomain.ps1" | ConvertFrom-Json
+    Assert-Reading maps (@{Disconnected='Info';Error='Review';OK='OK'}[$mappingState]) '^Z:'
+}

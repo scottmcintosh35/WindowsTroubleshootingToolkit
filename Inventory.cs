@@ -60,6 +60,13 @@ internal static class Inventory
                 reasons.Add("pending file changes");
         }
         catch { unknown = true; }
+        return FormatRestart(reasons,unknown);
+    }
+
+    internal static string FormatRestart(List<string> reasons,bool unknown)
+    {
+        if(reasons.Count==1 && reasons[0]=="pending file changes")
+            return unknown?"Unknown - pending file changes, incomplete access":"Info - pending file changes only";
         if (reasons.Count != 0) return "Pending · " + string.Join(", ", reasons);
         return unknown ? "Unknown · incomplete access" : "No common indicators found";
     }
