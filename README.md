@@ -10,7 +10,7 @@ Troubleshoot a Windows PC from one place. Start with a symptom, review the evide
 
 ## Get started
 
-1. Extract the portable ZIP into a new folder and run **WindowsTroubleshootingToolkit.exe**. The smaller EXE requires the x64 .NET 8 Desktop Runtime. Both downloads are unsigned.
+1. Extract the portable ZIP into a new folder and run **WindowsTroubleshootingToolkit.exe**. The published v4.0.0 EXE uses .NET 8. Building this branch requires the .NET 10 SDK and framework-dependent builds use the x64 .NET 10 Desktop Runtime. Both downloads are unsigned.
 2. If upgrading, back up your customized `tools.json` and place a trusted copy beside the new executable before its first launch.
 3. Choose **Diagnose this PC** for a read-only local assessment or **Health check** for a quick six-item snapshot. Choose **Diagnostics** in the sidebar to focus on a symptom.
 

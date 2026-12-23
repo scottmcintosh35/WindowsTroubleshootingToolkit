@@ -286,6 +286,7 @@ public partial class MainWindow
                 File.WriteAllText(jsonPath,SupportBundle.Export(example));
                 Check(SupportBundle.Load(jsonPath).Checks.SequenceEqual(example.Checks),"snapshot roundtrip");
             }finally{File.Delete(jsonPath);}
+            Check(Environment.Version.Major>=10,".NET 10 runtime");
             return 0;
         }
         catch(Exception ex){Console.Error.WriteLine(ex);return 1;}

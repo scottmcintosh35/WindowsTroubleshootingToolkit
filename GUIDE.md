@@ -1,10 +1,10 @@
 # Windows Troubleshooting Toolkit 4.0.0
 
-A .NET 8 WPF app for 64-bit Windows. There are 162 tools across 18 categories. Select **All tools** and press Ctrl+F to search the entire list by name, description or command.
+A .NET 10 WPF app for 64-bit Windows. There are 162 tools across 18 categories. Select **All tools** and press Ctrl+F to search the entire list by name, description or command.
 
 ## Starting the toolkit
 
-Extract the portable ZIP into a new folder and launch WindowsTroubleshootingToolkit.exe from there. Keep its runtime files together. The smaller single EXE uses the installed x64 .NET 8 Desktop Runtime. Both have the custom toolbox icon. Drag the divider above Console to resize it or double-click to reset. Windows shortcuts open separately. Their availability depends on Windows features and edition.
+Extract the portable ZIP into a new folder and launch WindowsTroubleshootingToolkit.exe from there. Keep its runtime files together. The smaller single EXE uses the installed x64 .NET 10 Desktop Runtime. Both have the custom toolbox icon. Drag the divider above Console to resize it or double-click to reset. Windows shortcuts open separately. Their availability depends on Windows features and edition.
 
 ## 4.0.0 · Guided diagnostics
 
@@ -55,7 +55,7 @@ Replace example hosts with approved destinations. Up to 20 named local services 
 
 ### Testing and limitations
 
-The source includes Tests/Run.ps1 for Windows x64 with the .NET 8 SDK and Windows PowerShell. It runs parser and mock checks, tests a disposable copy of the app, renders the interface and collects local diagnostic readings. The test suite exercises cleanup only on temporary fixtures. It skips live endpoint, domain, share and internet checks and does not run catalog repairs or shutdowns.
+The source includes Tests/Run.ps1 for Windows x64 with the .NET 10 SDK and Windows PowerShell. It runs parser and mock checks, tests a disposable copy of the app, renders the interface and collects local diagnostic readings. The test suite exercises cleanup only on temporary fixtures. It skips live endpoint, domain, share and internet checks and does not run catalog repairs or shutdowns.
 
 A blocked PowerShell host, restricted event log or CIM class, unsupported firmware, non-English command output or timeout can limit results. The hardware checks cannot independently measure power supply voltages or establish the cause of a crash. Some versions of Office do not expose activation through Windows. Review the results on representative hardware and a test domain before deployment. The review build is unsigned.
 
@@ -187,7 +187,7 @@ ToolkitActions.cs defines fixed Windows PowerShell routines for the toolkit: tem
 
 ## Build and publish
 
-Install the [Windows x64 .NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). A runtime by itself cannot build the project. Allow NuGet access for any missing Windows runtime and publishing packs. Use PowerShell in the folder containing the downloaded ZIP.
+Install the [Windows x64 .NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). A runtime by itself cannot build the project. Allow NuGet access for any missing Windows runtime and publishing packs. Use PowerShell in the folder containing the downloaded ZIP.
 
 ### Start with the WPF template
 
@@ -224,7 +224,7 @@ The build machine needs the SDK. A published self-contained EXE includes the req
 
 ## Review builds and safe tests
 
-Run Tests\Run.ps1 in PowerShell with a Windows .NET 8 SDK. Tests compile in a fresh temporary directory, render WPF off screen and inspect plans without starting tools. The review packages use MSBuild with installed Windows Desktop 8.0.34 assemblies and the previous x64 host and runtime layout. The smaller EXE needs the x64 .NET 8 Desktop Runtime. The portable ZIP includes the runtime. Extract it first and keep its files together. Both generate tools.json when missing. These unsigned review builds have no automatic updater.
+Run Tests\Run.ps1 in PowerShell with a Windows .NET 10 SDK. Tests compile in a fresh temporary directory, render WPF off screen and inspect plans without starting tools. Published v4.0.0 binaries still target .NET 8. The following requirements apply to builds from this branch. The smaller EXE needs the x64 .NET 10 Desktop Runtime. The portable ZIP includes the runtime. Extract it first and keep its files together. Both generate tools.json when missing. These unsigned review builds have no automatic updater.
 
 To reproduce the two distribution types with a regular SDK use separate clean output folders.
 
