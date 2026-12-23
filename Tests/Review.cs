@@ -372,6 +372,20 @@ public partial class MainWindow
             Check(!Cleaner.Remove(oldFile),"recursive cleanup rechecks age");
             File.SetLastWriteTimeUtc(archive,aged);
             Check(Cleaner.Remove(Cleaner.Scan(recursive,default).Single()) && Directory.Exists(nested),"recursive fixture only");
+            for(int i=0;i<2000;i++)
+            {
+                var folder=Directory.CreateDirectory(Path.Combine(nested,"many",(i%20).ToString())).FullName;
+                var many=Path.Combine(folder,i+".bin");
+                File.WriteAllText(many,"fixture");
+                if(i%2==0){File.SetCreationTimeUtc(many,aged);File.SetLastWriteTimeUtc(many,aged);}
+            }
+            var clock=System.Diagnostics.Stopwatch.StartNew();
+            var found=Cleaner.Scan(recursive,default);
+            Console.WriteLine($"Scan of 2,000 fixture files took {clock.ElapsedMilliseconds} ms");
+            Check(found.Count==1000 && found.All(x=>int.Parse(Path.GetFileNameWithoutExtension(x.Path))%2==0),"large scan finds only old files");
+            var moved=Path.GetDirectoryName(found[0].Path)!;
+            Directory.Move(moved,moved+"-moved");
+            Check(!Cleaner.Remove(found[0]) && Cleaner.Remove(found.First(x=>Path.GetDirectoryName(x.Path)!=moved)),"removal rechecks folders after scan");
             int active=0,peak=0;
             object gate=new();
             var local=DiagnosticEngine.RunLocalGroups(RoutePlan.All[0],default,async (group,key,ct)=>{

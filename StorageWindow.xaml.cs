@@ -48,10 +48,20 @@ internal static class Cleaner
     }
 
     // Match the actual handle path and identity before marking that same exclusive handle for deletion.
-    private static Candidate? Inspect(Area area,string path,Candidate? approved=null)
+    private static Candidate? Inspect(Area area,string path,Candidate? approved=null,Dictionary<string,bool>? folders=null)
     {
         string? parent=Path.GetDirectoryName(path);
-        if(parent==null || !Local(parent))return null;
+        if(parent==null)return null;
+        // Only a scan passes the cache. Removal always checks every parent again.
+        if(folders==null || approved!=null)
+        {
+            if(!Local(parent))return null;
+        }
+        else
+        {
+            if(!folders.TryGetValue(parent,out bool plain))folders[parent]=plain=Local(parent);
+            if(!plain)return null;
+        }
         string relative=Path.GetRelativePath(area.Folder,path);
         if(Path.IsPathRooted(relative) || relative.StartsWith(@"..\",StringComparison.Ordinal) ||
             (!area.Recursive && !string.Equals(parent,area.Folder,StringComparison.OrdinalIgnoreCase)) ||
@@ -80,10 +90,14 @@ internal static class Cleaner
             RecurseSubdirectories=area.Recursive,IgnoreInaccessible=true,
             AttributesToSkip=FileAttributes.ReparsePoint|FileAttributes.System|FileAttributes.Offline
         };
-        foreach(string path in Directory.EnumerateFiles(area.Folder,area.Pattern,options))
+        var cutoff=DateTime.UtcNow.AddDays(-area.Days);
+        var folders=new Dictionary<string,bool>(StringComparer.OrdinalIgnoreCase);
+        foreach(var file in new DirectoryInfo(area.Folder).EnumerateFiles(area.Pattern,options))
         {
             token.ThrowIfCancellationRequested();
-            if(Inspect(area,path) is Candidate c)list.Add(c);
+            // Listing dates are already loaded. Inspect confirms them from the open file.
+            if(file.LastWriteTimeUtc>cutoff || file.CreationTimeUtc>cutoff)continue;
+            if(Inspect(area,file.FullName,null,folders) is Candidate c)list.Add(c);
         }
         return list;
     }

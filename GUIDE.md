@@ -1,10 +1,21 @@
-# Windows Troubleshooting Toolkit 4.0.0
+# Windows Troubleshooting Toolkit 4.0.1
 
 A .NET 10 WPF app for 64-bit Windows. There are 162 tools across 18 categories. Select **All tools** and press Ctrl+F to search the entire list by name, description or command.
 
 ## Starting the toolkit
 
 Extract the portable ZIP into a new folder and launch WindowsTroubleshootingToolkit.exe from there. Keep its runtime files together. The smaller single EXE uses the installed x64 .NET 10 Desktop Runtime. Both have the custom toolbox icon. Drag the divider above Console to resize it or double-click to reset. Windows shortcuts open separately. Their availability depends on Windows features and edition.
+
+## 4.0.1 · Accuracy and speed
+
+- The app now runs on .NET 10. Version 4.0.0 used .NET 8, so PCs with the smaller EXE need the x64 .NET 10 Desktop Runtime before upgrading. The portable ZIP includes its own runtime.
+- Event log checks filter by source before limiting the number of records, so newer unrelated events no longer hide disk, crash or shutdown errors. A surprise disk removal by itself is Info.
+- Office and USB checks run separately from the other local checks, with up to three groups at a time. A timeout in one group keeps the results of the others. USB times are shown in local time.
+- Idle mapped drives and pending file changes by themselves are Info.
+- Cleanup has a separate, unchecked option for all file types in User Temp and its subfolders. See Cleanup and storage below.
+- DISM and SFC exit code 3010 counts as success with a restart required, and the sequence continues.
+- Choosing to stop and exit during a maintenance profile starts no further steps.
+- Built-in tools always load and tools.json applies your changes on top. Removing an entry no longer hides that tool. See Deployment and configuration below.
 
 ## 4.0.0 · Guided diagnostics
 
@@ -200,7 +211,7 @@ Use a fresh folder. The archive includes the complete project and replaces the f
 ```powershell
 dotnet --list-sdks
 dotnet new wpf --name WindowsTroubleshootingToolkit --no-restore
-Expand-Archive -LiteralPath .\WindowsTroubleshootingToolkit-4.0.0-Source.zip -DestinationPath .\WindowsTroubleshootingToolkit -Force
+Expand-Archive -LiteralPath .\WindowsTroubleshootingToolkit-4.0.1-Source.zip -DestinationPath .\WindowsTroubleshootingToolkit -Force
 Set-Location .\WindowsTroubleshootingToolkit
 dotnet restore
 dotnet build -c Release --no-restore
@@ -228,7 +239,7 @@ The build machine needs the SDK. A published self-contained EXE includes the req
 
 ## Review builds and safe tests
 
-Run Tests\Run.ps1 in PowerShell with a Windows .NET 10 SDK. Tests compile in a fresh temporary directory, render WPF off screen and inspect plans without starting tools. Published v4.0.0 binaries still target .NET 8. The following requirements apply to builds from this branch. The smaller EXE needs the x64 .NET 10 Desktop Runtime. The portable ZIP includes the runtime. Extract it first and keep its files together. Both use embedded defaults. These unsigned review builds have no automatic updater.
+Run Tests\Run.ps1 in PowerShell with a Windows .NET 10 SDK. Tests compile in a fresh temporary directory, render WPF off screen and inspect plans without starting tools. The smaller EXE needs the x64 .NET 10 Desktop Runtime. The portable ZIP includes the runtime. Extract it first and keep its files together. Both use embedded defaults. These unsigned builds have no automatic updater.
 
 To reproduce the two distribution types with a regular SDK use separate clean output folders.
 

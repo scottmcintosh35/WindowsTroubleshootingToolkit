@@ -56,7 +56,9 @@ function Read-UsbHistory {
         if($key -eq 'DeviceDesc' -or $key -eq 'FriendlyName'){$device=$value;continue}
         $stamp=[datetime]::MinValue
         if($device -and [datetime]::TryParse($value,[ref]$stamp) -and $stamp.Year -gt 1601){
-            [pscustomobject]@{When=$stamp;What=$key;Device=$device}
+            # PnPUtil prints FILETIME values in UTC. Technicians compare them with local reports.
+            $local=[datetime]::SpecifyKind($stamp,[DateTimeKind]::Utc).ToLocalTime()
+            [pscustomobject]@{When=$local;What=$key;Device=$device}
         }
     }
 }

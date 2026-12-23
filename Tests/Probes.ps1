@@ -138,6 +138,9 @@ $wanted='usb'
     $body=(Get-Content "$source\DxHardware.ps1" -Raw).Replace('"$env:SystemRoot\System32\pnputil.exe"','pnputil.exe')
     $result=& ([scriptblock]::Create($body)) | ConvertFrom-Json
     Assert-Reading usb Info 'LastArrivalDate Fixture'
+    $utc=[datetime]::new(2026,1,1,12,0,0,[DateTimeKind]::Utc)
+    if(!$result.Evidence.StartsWith("$($utc.ToLocalTime()) ")){throw "USB time is not local: $($result.Evidence)"}
+    'PASS USB time converted from UTC'
     if($result.Evidence -match 'PRIVATE|LastRemovalDate'){throw 'Raw listing disclosed'}
     function pnputil.exe {throw 'Unsupported command'}
     $result=& ([scriptblock]::Create($body)) | ConvertFrom-Json
