@@ -77,7 +77,7 @@ internal static class FieldActions
             if($name -notin 'WSearch','Audiosrv','Spooler','BITS','wuauserv'){throw 'Choose WSearch, Audiosrv, Spooler, BITS or wuauserv.'}
             $svc=Get-Service -Name $name
             if($svc.Status -ne 'Running'){throw 'The selected service is not running.'}
-            Restart-Service -InputObject $svc -PassThru | Format-Table Name,Status
+            Restart-WithDependents $name
             """),
         ["toolkit:subnet {address} {prefix}"] = new(false, false, """
             $ip=[ipaddress]::Parse($env:WTK_address)

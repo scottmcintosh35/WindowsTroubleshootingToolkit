@@ -17,6 +17,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Tests/**/*.cs" />
+    <EmbeddedResource Include="ServiceActions.ps1" LogicalName="Toolkit.ServiceActions.ps1"/>
     <Resource Include="Toolkit.ico"/>
     <EmbeddedResource Include="Dx*.ps1" LogicalName="Toolkit.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Inventory.ps1" LogicalName="Toolkit.Inventory.ps1"/>

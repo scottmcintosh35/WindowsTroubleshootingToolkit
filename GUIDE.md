@@ -170,7 +170,7 @@ Choose one computer by host name, DNS name or IPv4 address. Use only computers y
 - **Print test page** submits one page to the selected Windows queue after confirmation. Choose a printer using the **Choose** button or type its exact installed name.
 - **Add network printer** uses separate server and share fields. Enter the server without leading backslashes. Use a known, trusted server and the account that needs the connection. Windows driver policy can restrict installation.
 - **Print Server Properties** opens the local management window. **Printer driver management** opens its Drivers tab. The existing classic Devices and Printers and Print Management shortcuts remain under Legacy Windows.
-- **Restart Print Spooler** affects all local print queues. **Clear stuck print queue** cancels all jobs on the selected local queue, including other users' jobs, then restarts the local spooler if jobs were found. It refuses remote queue connections. A local queue can be shared with other people. If the spooler is unresponsive, restart it before listing jobs.
+- **Restart Print Spooler** affects all local print queues. **Clear stuck print queue** tries to cancel each job on the selected local queue, including other users' jobs, then restarts the local spooler if jobs were found and reports remaining IDs. Service restarts temporarily stop running dependents, restore them in dependency order and verify status. It refuses remote queue connections. A local queue can be shared with other people. If the spooler is unresponsive, restart it before listing jobs.
 
 ## Advanced networking
 

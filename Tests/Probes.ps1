@@ -143,3 +143,40 @@ $wanted='usb'
     $result=& ([scriptblock]::Create($body)) | ConvertFrom-Json
     Assert-Reading usb Info Device3
 }
+
+. "$source\ServiceActions.ps1"
+function Fake-Service($name,$children){
+    $svc=[pscustomobject]@{Name=$name;Status='Running';DependentServices=$children}
+    $svc | Add-Member ScriptMethod WaitForStatus {if($this.Status -ne 'Running'){throw 'Stopped'}}
+    $svc
+}
+$leaf=Fake-Service Leaf @()
+$child=Fake-Service Child @($leaf)
+$rootService=Fake-Service Spooler @($child)
+$log=New-Object System.Collections.ArrayList
+function Get-Service($Name,$ErrorAction){@($rootService,$child,$leaf)|Where-Object Name -eq $Name}
+function Stop-Service($InputObject,$ErrorAction){$InputObject.Status='Stopped'}
+function Start-Service($InputObject,$ErrorAction){$InputObject.Status='Running';[void]$log.Add($InputObject.Name)}
+function Restart-Service($InputObject,$ErrorAction){[void]$log.Add('Restart')}
+function Get-Printer {[pscustomobject]@{Name='Mock';Type='Local'}}
+function Get-PrintJob($PrinterObject,$ErrorAction){[pscustomobject]@{ID=42}}
+function Remove-PrintJob($InputObject,$Confirm,$ErrorAction){throw 'Busy'}
+$env:WTK_printer='Mock'
+try{Clear-LocalQueue;throw 'Missing queue error'}catch{if($_ -notmatch 'Remaining jobs.*42'){throw}}
+if(($log -join ',') -ne 'Restart,Child,Leaf'){throw 'Dependency order'}
+'PASS queue failure, restart, verification and remaining jobs'
+
+$log.Clear()
+function Start-Service($InputObject,$ErrorAction){
+    if($InputObject.Name -eq 'Child'){throw 'Fixture refusal'}
+    $InputObject.Status='Running'
+    [void]$log.Add($InputObject.Name)
+}
+function Get-PrintJob($PrinterObject,$ErrorAction){
+    [void]$log.Add('Read')
+    if($log.Count -eq 1){[pscustomobject]@{ID=43}}
+}
+try{Clear-LocalQueue;throw 'Missing restoration failure'}
+catch{if($_ -notmatch 'Services not restored: Child'){throw}}
+if(($log -join ',') -ne 'Read,Restart,Leaf,Read'){throw 'Did not check remaining services and queue'}
+'PASS failed service restoration still checks queue and reports failure'

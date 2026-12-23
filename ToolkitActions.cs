@@ -69,22 +69,8 @@ internal static class ToolkitActions
         ["toolkit:domain-controller"] = SupportTools.DomainController,
         ["toolkit:uptime {target}"] = SupportTools.RemoteUptime,
         ["toolkit:wake {mac}"] = SupportTools.Wake,
-        ["toolkit:restart-spooler"] = """
-            Restart-Service -Name Spooler -ErrorAction Stop
-            Get-Service -Name Spooler | Format-Table Name,Status -AutoSize
-            """,
-        ["toolkit:clear-queue {printer}"] = """
-            $q = @(Get-Printer | Where-Object { $_.Name -eq $env:WTK_printer -and $_.Type -eq 'Local' })
-            if ($q.Count -ne 1) { throw 'Choose one local queue. Remote server queues cannot be cleared here.' }
-            $jobs = @(Get-PrintJob -PrinterObject $q[0])
-            if ($jobs.Count -eq 0) { 'The queue is empty. No service restart needed.'; return }
-            foreach ($job in $jobs) {
-                Remove-PrintJob -InputObject $job -Confirm:$false
-                "Canceled job $($job.ID)."
-            }
-            Restart-Service -Name Spooler -ErrorAction Stop
-            "Canceled $($jobs.Count) job(s) on $env:WTK_printer and restarted the print spooler."
-            """,
+        ["toolkit:restart-spooler"] = "Restart-WithDependents Spooler",
+        ["toolkit:clear-queue {printer}"] = "Clear-LocalQueue",
         ["toolkit:printers"] = """
             $list = @(Get-Printer | Sort-Object Name)
             if ($list.Count -eq 0) { 'No printers installed for this account.' }
@@ -154,7 +140,13 @@ internal static class ToolkitActions
         var fields = tool.Inputs.ToDictionary(i => i.Key, i => CommandPlan.Validate(i, values[i.Key]),
             StringComparer.OrdinalIgnoreCase);
         var details = tool.Inputs.Select(i => $"{i.Label.TrimEnd(':')}: {fields[i.Key]}");
-        return new CommandStep(PowerShell, Arguments(FieldActions.Items.TryGetValue(tool.Command,out var recipe)?recipe.Script:Scripts[tool.Command]))
+        string script=FieldActions.Items.TryGetValue(tool.Command,out var recipe)?recipe.Script:Scripts[tool.Command];
+        if(tool.Command is "toolkit:restart-spooler" or "toolkit:clear-queue {printer}" or "toolkit:service-cycle {service}")
+        {
+            using var reader=new StreamReader(typeof(ToolkitActions).Assembly.GetManifestResourceStream("Toolkit.ServiceActions.ps1")!);
+            script=reader.ReadToEnd()+"\n"+script;
+        }
+        return new CommandStep(PowerShell, Arguments(script))
         {
             Fields = fields,
             Summary = string.Join("  |  ", new[] { tool.Command.Split(' ')[0] }.Concat(details))
